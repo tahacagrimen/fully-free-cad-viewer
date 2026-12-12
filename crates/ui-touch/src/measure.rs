@@ -35,16 +35,18 @@ pub(crate) enum Mode {
     Distance,
     Area,
     Point,
+    Angle,
 }
 
 impl Mode {
-    const ALL: [Mode; 3] = [Mode::Distance, Mode::Area, Mode::Point];
+    const ALL: [Mode; 4] = [Mode::Distance, Mode::Area, Mode::Point, Mode::Angle];
 
     fn label(self) -> &'static str {
         match self {
             Mode::Distance => "Distance",
             Mode::Area => "Area",
             Mode::Point => "Point",
+            Mode::Angle => "Angle",
         }
     }
 }
@@ -55,6 +57,7 @@ enum Reading {
     Distance { distance: f64, dx: f64, dy: f64, angle: f64 },
     Area { area: f64, perimeter: f64 },
     Point { x: f64, y: f64 },
+    Angle(f64),
 }
 
 /// One picked point: where it is and which snap caught it, if any.
@@ -85,10 +88,19 @@ impl Measure {
         let Some(xf) = app.canvas.xf else { return };
         let at = if tap.aimed { aim_point(tap.at) } else { tap.at };
         let pick = snapped(app, &xf, at);
+        self.push_pick(app, pick);
+    }
+
+    fn push_pick(&mut self, app: &mut CadApp, pick: Pick) {
         match self.mode {
+            Mode::Angle if self.picks.len() >= 3 => self.clear(),
             Mode::Distance if self.picks.len() >= 2 => self.clear(),
             Mode::Point => self.clear(),
             _ => {}
+        }
+        if self.mode == Mode::Angle && self.picks.last().is_some_and(|p| p.at == pick.at) {
+            self.error = Some(t("Pick a different point to define the angle.").into());
+            return;
         }
         self.picks.push(pick);
         self.recompute(app);
@@ -100,6 +112,7 @@ impl Measure {
         let (id, params) = match (self.mode, &self.picks[..]) {
             (Mode::Distance, [a, b]) => ("dist", serde_json::json!({"p1": xy(a), "p2": xy(b)})),
             (Mode::Area, picks) if picks.len() >= 3 => ("area", serde_json::json!({"points": picks.iter().map(xy).collect::<Vec<_>>()})),
+            (Mode::Angle, [a, v, b]) => ("angle.measure", serde_json::json!({"vertex": xy(v), "p1": xy(a), "p2": xy(b)})),
             (Mode::Point, [a]) => ("id", serde_json::json!({"at": xy(a)})),
             _ => {
                 self.reading = None;
@@ -113,6 +126,7 @@ impl Measure {
                 self.reading = Some(match self.mode {
                     Mode::Distance => Reading::Distance { distance: f("distance"), dx: f("dx"), dy: f("dy"), angle: f("angle") },
                     Mode::Area => Reading::Area { area: f("area"), perimeter: f("perimeter") },
+                    Mode::Angle => Reading::Angle(f("angle")),
                     Mode::Point => Reading::Point { x: f("x"), y: f("y") },
                 });
                 self.error = None;
@@ -153,6 +167,7 @@ impl Measure {
             if let Some(last) = points.last()
                 && self.mode != Mode::Point
                 && !(self.mode == Mode::Distance && points.len() >= 2)
+                && !(self.mode == Mode::Angle && points.len() >= 3)
             {
                 painter.line_segment([*last, shown], Stroke::new(1.5, ink.gamma_multiply(0.7)));
             }
@@ -174,21 +189,19 @@ impl Measure {
         let response = egui::Area::new(egui::Id::unique("touch_measure_card")).order(egui::Order::Foreground).fixed_pos(canvas.min + vec2(12.0, 10.0)).show(ctx, |ui| {
             egui::Frame::NONE.fill(tokens.panel).stroke(Stroke::new(1.0, tokens.border)).corner_radius(14.0).inner_margin(egui::Margin::symmetric(12, 8)).show(ui, |ui| {
                 ui.set_width(width - 24.0);
-                ui.horizontal(|ui| {
+                ui.horizontal_wrapped(|ui| {
                     ui.spacing_mut().item_spacing.x = 4.0;
                     for mode in Mode::ALL {
                         if widgets::segment(ui, mode.label(), self.mode == mode).clicked() && self.mode != mode {
                             switch_to = Some(mode);
                         }
                     }
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        if !self.picks.is_empty() {
+                    if !self.picks.is_empty() {
                             clear = widgets::chip(ui, "Clear").clicked();
                             if self.mode == Mode::Area {
                                 undo = widgets::chip(ui, "Undo").clicked();
                             }
-                        }
-                    });
+                    }
                 });
                 ui.add_space(4.0);
                 ui.label(egui::RichText::new(title).size(17.0).strong().color(tokens.text));
@@ -229,6 +242,10 @@ impl Measure {
             (Some(Reading::Area { area: a, perimeter }), _, n) => {
                 (format!("{}  {}", t("Area"), area(*a)), format!("{} {}   ·   {} {n}", t("Perimeter"), length(*perimeter), t("Points")))
             }
+            (Some(Reading::Angle(v)), ..) => (format!("{}  {v:.2}°", t("Angle")), snapped_last()),
+            (None, Mode::Angle, 0) => (t("Tap a point on the first ray").into(), t(hint).into()),
+            (None, Mode::Angle, 1) => (t("Tap the angle vertex").into(), snapped_last()),
+            (None, Mode::Angle, _) => (t("Tap a point on the second ray").into(), snapped_last()),
             (Some(Reading::Point { x, y }), ..) => (format!("X {}   Y {}", length(*x), length(*y)), snapped_last()),
             (None, Mode::Distance, 0) | (None, Mode::Area, 0) | (None, Mode::Point, _) => (t("Tap the first point").to_owned(), t(hint).to_owned()),
             (None, Mode::Distance, _) => (t("Tap the second point").to_owned(), snapped_last()),
@@ -285,4 +302,26 @@ fn reticle(painter: &egui::Painter, at: egui::Pos2, color: egui::Color32) {
     painter.line_segment([at - vec2(0.0, 16.0), at - vec2(0.0, 5.0)], stroke);
     painter.line_segment([at + vec2(0.0, 5.0), at + vec2(0.0, 16.0)], stroke);
     painter.circle_stroke(at, 5.0, stroke);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use cadcraft_engine::Session;
+    use cadcraft_ui_egui::Services;
+
+    #[test]
+    fn an_angle_uses_the_middle_pick_as_vertex_and_restarts_after_three_points() {
+        let mut app = CadApp::new(Session::new(), Services::default());
+        let mut measure = Measure { mode: Mode::Angle, ..Measure::default() };
+        let pick = |x, y| Pick { at: Vec2::new(x, y), snap: None };
+        measure.push_pick(&mut app, pick(5.0, 3.0));
+        measure.push_pick(&mut app, pick(1.0, 3.0));
+        measure.push_pick(&mut app, pick(1.0, 3.0));
+        assert!(measure.error.is_some());
+        measure.push_pick(&mut app, pick(1.0, 8.0));
+        assert!(matches!(measure.reading, Some(Reading::Angle(a)) if (a - 90.0).abs() < 1e-9));
+        measure.push_pick(&mut app, pick(0.0, 0.0));
+        assert!(measure.reading.is_none() && measure.picks.len() == 1);
+    }
 }
