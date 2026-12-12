@@ -13,14 +13,15 @@
 
 use std::cell::RefCell;
 
-use objc2::{MainThreadMarker, MainThreadOnly};
 use objc2::rc::Retained;
+use objc2::runtime::ProtocolObject;
+use objc2::{MainThreadMarker, MainThreadOnly};
 use objc2_core_foundation::{CGPoint, CGRect, CGSize};
-use objc2_foundation::NSObjectProtocol;
-use objc2_ui_kit::{UIApplication, UIColor, UICoordinateSpace, UIWindow, UIWindowScene};
+use objc2_ui_kit::{UIApplication, UIColor, UICoordinateSpace, UIViewController, UIWindow, UIWindowScene};
 
 struct Backdrop {
     window: Retained<UIWindow>,
+    drawing: Retained<UIWindow>,
     color: Option<[u8; 4]>,
 }
 
@@ -39,14 +40,28 @@ pub(super) fn fit(chrome: [u8; 4]) {
     let Some(mtm) = MainThreadMarker::new() else { return };
     let Some(scene) = active_scene(mtm) else { return };
     BACKDROP.with_borrow_mut(|slot| {
+        let Some(drawing) = slot.as_ref().map(|b| b.drawing.clone()).or_else(|| scene.keyWindow()) else { return };
         let backdrop = slot.get_or_insert_with(|| {
             let window = UIWindow::initWithWindowScene(UIWindow::alloc(mtm), &scene);
+            // UIKit rotates a controller's view with the scene. Its safe area then
+            // puts a landscape phone's cutout at the side of the drawing.
+            let controller = UIViewController::new(mtm);
+            if let Some(view) = controller.view() {
+                view.setBackgroundColor(Some(&UIColor::clearColor()));
+            }
+            window.setRootViewController(Some(&controller));
             window.setWindowLevel(-1.0);
             window.setUserInteractionEnabled(false);
             window.setHidden(false);
-            Backdrop { window, color: None }
+            Backdrop { window, drawing, color: None }
         });
-        let full = scene.effectiveGeometry().coordinateSpace(mtm).bounds();
+        let full = if objc2::available!(ios = 26.0) {
+            scene.effectiveGeometry().coordinateSpace(mtm).bounds()
+        } else {
+            // SAFETY: Before iOS 26 UIWindowScene exposes its coordinateSpace directly.
+            let space: Retained<ProtocolObject<dyn UICoordinateSpace>> = unsafe { objc2::msg_send![&*scene, coordinateSpace] };
+            space.bounds()
+        };
         if backdrop.window.frame() != full {
             backdrop.window.setFrame(full);
         }
@@ -55,15 +70,20 @@ pub(super) fn fit(chrome: [u8; 4]) {
             backdrop.window.setBackgroundColor(Some(&UIColor::colorWithRed_green_blue_alpha(r, g, b, a)));
             backdrop.color = Some(chrome);
         }
-        let inset = backdrop.window.safeAreaInsets();
+        let Some(view) = backdrop.window.rootViewController().and_then(|c| c.viewIfLoaded()) else { return };
+        view.layoutIfNeeded();
+        let mut inset = view.safeAreaInsets();
+        let display = scene.screen().bounds();
+        if full.size.width + 1.0 < display.size.width || full.size.height + 1.0 < display.size.height {
+            // A resized iPad window overlays its window controls on the upper left.
+            inset.top += 40.0;
+        }
         let safe = CGRect::new(
             CGPoint::new(full.origin.x + inset.left, full.origin.y + inset.top),
             CGSize::new(full.size.width - inset.left - inset.right, full.size.height - inset.top - inset.bottom),
         );
-        for window in scene.windows() {
-            if !window.isEqual(Some(&backdrop.window)) && window.frame() != safe {
-                window.setFrame(safe);
-            }
+        if backdrop.drawing.frame() != safe {
+            backdrop.drawing.setFrame(safe);
         }
     });
 }
