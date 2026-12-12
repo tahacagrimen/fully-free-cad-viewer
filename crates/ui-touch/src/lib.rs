@@ -20,6 +20,7 @@ mod files;
 mod gestures;
 mod measure;
 mod search;
+mod save;
 mod sheets;
 mod widgets;
 
@@ -50,6 +51,7 @@ pub enum Action {
 enum Sheet {
     Layers,
     Layouts,
+    Save,
     More,
 }
 
@@ -69,9 +71,11 @@ pub struct TouchUi {
     measure: measure::Measure,
     search: search::Search,
     counts: Option<Result<serde_json::Value, String>>,
+    save: save::Save,
+    confirm_close: bool,
     gestures: gestures::Gestures,
-    /// The drawing shown last frame (its index and title), to fit a newly shown one to the screen.
-    shown: Option<(usize, String)>,
+    /// Identity of the drawing fitted and shown last frame.
+    shown: Option<u64>,
     /// Drawings the host keeps in its documents folder (shown on the home screen).
     pub drawings: Drawings,
     actions: Vec<Action>,
@@ -85,6 +89,8 @@ impl TouchUi {
             measure: measure::Measure::default(),
             search: search::Search::default(),
             counts: None,
+            save: save::Save::default(),
+            confirm_close: false,
             gestures: gestures::Gestures::default(),
             shown: None,
             drawings,
@@ -117,7 +123,8 @@ impl TouchUi {
     /// Rewrite raw input before the app sees it (call from `eframe::App::raw_input_hook`, before
     /// `CadApp::raw_input_hook`): a one-finger touch on the canvas becomes a middle-button drag.
     pub fn raw_input_hook(&mut self, raw: &mut egui::RawInput) {
-        self.gestures.rewrite(raw, self.sheet.is_none(), self.tool == Some(Tool::Measure));
+        let canvas_active = self.sheet.is_none() && !self.confirm_close;
+        self.gestures.rewrite(raw, canvas_active, canvas_active && self.tool == Some(Tool::Measure));
     }
 
     /// Draw one frame: bars and sheets, the app's canvas in between, and the home screen when no
@@ -147,7 +154,7 @@ impl TouchUi {
         }
         let taps = self.gestures.take_taps();
         // A drawing opens with the whole of it on screen, once the canvas has its size.
-        let shown = app.session.state().ok().map(|d| (app.session.active, d.title.clone()));
+        let shown = app.session.try_state().map(|d| d.uid);
         if shown != self.shown && app.canvas.rect.is_some() {
             if shown.is_some() {
                 self.actions.push(Action::SavePreferences);
@@ -156,6 +163,8 @@ impl TouchUi {
             // Points and matches belong to the drawing they were found in.
             self.measure.clear();
             self.search = search::Search::default();
+            self.confirm_close = false;
+            self.sheet = None;
             self.counts = None;
             if self.tool == Some(Tool::Find) {
                 self.tool = None;
@@ -194,6 +203,7 @@ impl TouchUi {
                 let keep = match sheet {
                     Sheet::Layers => sheets::layers(app, &ctx, safe),
                     Sheet::Layouts => sheets::layouts(app, &ctx, safe),
+                    Sheet::Save => self.save.show(app, &ctx, safe, self.drawings.dir.as_deref()),
                     Sheet::More => sheets::more(app, &ctx, safe, &mut self.counts),
                 };
                 if !keep {
@@ -203,6 +213,22 @@ impl TouchUi {
                     self.actions.push(Action::SavePreferences);
                 }
             }
+        }
+        if self.confirm_close && has_doc {
+            let modal = cadcraft_ui_egui::modal::instant(&ctx, egui::Id::unique("touch_close")).show(&ctx, |ui| {
+                ui.heading(cadcraft_ui_egui::i18n::t("Close drawing with unsaved changes?"));
+                if widgets::chip(ui, "Save drawing").clicked() {
+                    self.save.open(app);
+                    self.sheet = Some(Sheet::Save);
+                    ui.close();
+                }
+                if widgets::chip(ui, "Discard changes").clicked() {
+                    close_current(app);
+                    ui.close();
+                }
+                if widgets::chip(ui, "Keep editing").clicked() { ui.close(); }
+            });
+            if modal.should_close() { self.confirm_close = false; }
         }
         self.gestures.set_over_canvas(over_canvas);
         if let Some(error) = app.take_open_error() {
@@ -219,15 +245,21 @@ impl TouchUi {
                 ui.spacing_mut().item_spacing.x = 0.0;
                 ui.add_space(4.0);
                 if widgets::bar_icon(ui, Icon::ChevronLeft, "Back to drawings").clicked() {
-                    close_current(app);
+                    if app.session.try_state().is_some_and(|st| st.is_dirty()) {
+                        self.confirm_close = true;
+                    } else {
+                        close_current(app);
+                    }
                 }
-                // No unsaved-changes mark: the viewer can't save, and what it changes (layers
-                // shown, the layout) is how the drawing is viewed, not the drawing.
-                let shown = title;
+                let shown = if app.session.try_state().is_some_and(|st| st.is_dirty()) { format!("{title} *") } else { title };
                 let width = (ui.available_width() - TARGET - 4.0).max(0.0);
                 ui.allocate_ui_with_layout(egui::vec2(width, BAR), egui::Layout::centered_and_justified(egui::Direction::LeftToRight), |ui| {
                     ui.add(egui::Label::new(egui::RichText::new(shown).strong().size(17.0).color(tokens.text)).truncate());
                 });
+                if widgets::bar_icon(ui, Icon::Save, "Save drawing").clicked() {
+                    self.save.open(app);
+                    self.toggle_sheet(Sheet::Save);
+                }
             });
         });
     }
@@ -280,9 +312,7 @@ impl TouchUi {
     }
 }
 
-/// Close the drawing that is shown and go back to the home screen. The touch viewer can't save
-/// yet: the only changes it makes are layer visibility and the layout shown, and closing drops
-/// them (the file on disk is untouched).
+/// Close the drawing after the caller has handled any unsaved changes.
 fn close_current(app: &mut CadApp) {
     let index = app.session.active;
     run(app, "close", serde_json::json!({"index": index}));

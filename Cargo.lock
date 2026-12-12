@@ -984,6 +984,7 @@ dependencies = [
  "egui",
  "log",
  "serde_json",
+ "tempfile",
 ]
 
 [[package]]
