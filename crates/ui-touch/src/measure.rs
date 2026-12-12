@@ -36,10 +36,11 @@ pub(crate) enum Mode {
     Area,
     Point,
     Angle,
+    Length,
 }
 
 impl Mode {
-    const ALL: [Mode; 4] = [Mode::Distance, Mode::Area, Mode::Point, Mode::Angle];
+    const ALL: [Mode; 5] = [Mode::Distance, Mode::Area, Mode::Point, Mode::Angle, Mode::Length];
 
     fn label(self) -> &'static str {
         match self {
@@ -47,6 +48,7 @@ impl Mode {
             Mode::Area => "Area",
             Mode::Point => "Point",
             Mode::Angle => "Angle",
+            Mode::Length => "Length",
         }
     }
 }
@@ -58,6 +60,7 @@ enum Reading {
     Area { area: f64, perimeter: f64 },
     Point { x: f64, y: f64 },
     Angle(f64),
+    Length(f64),
 }
 
 /// One picked point: where it is and which snap caught it, if any.
@@ -87,6 +90,26 @@ impl Measure {
     pub(crate) fn tap(&mut self, app: &mut CadApp, tap: Tap) {
         let Some(xf) = app.canvas.xf else { return };
         let at = if tap.aimed { aim_point(tap.at) } else { tap.at };
+        if self.mode == Mode::Length {
+            self.clear();
+            let point = xf.to_world(at);
+            match app.session.state().and_then(|s| app.session.pick_object(&s.edit_space(), point, REACH / xf.scale)) {
+                Ok(Some(handle)) => match app.run("measuregeom", serde_json::json!({"mode": "length", "handle": handle.hex()})) {
+                    Ok(v) => {
+                        if let Some(length) = v["length"].as_f64() {
+                            self.picks.push(Pick { at: point, snap: None });
+                            self.reading = Some(Reading::Length(length));
+                        } else {
+                            self.error = Some(t("Could not measure the object.").into());
+                        }
+                    }
+                    Err(e) => self.error = Some(e),
+                },
+                Ok(None) => self.error = Some(t("No object at this point.").into()),
+                Err(e) => self.error = Some(e.to_string()),
+            }
+            return;
+        }
         let pick = snapped(app, &xf, at);
         self.push_pick(app, pick);
     }
@@ -124,6 +147,7 @@ impl Measure {
             Ok(v) => {
                 let f = |k: &str| v.get(k).and_then(serde_json::Value::as_f64).unwrap_or(0.0);
                 self.reading = Some(match self.mode {
+                    Mode::Length => return,
                     Mode::Distance => Reading::Distance { distance: f("distance"), dx: f("dx"), dy: f("dy"), angle: f("angle") },
                     Mode::Area => Reading::Area { area: f("area"), perimeter: f("perimeter") },
                     Mode::Angle => Reading::Angle(f("angle")),
@@ -197,10 +221,10 @@ impl Measure {
                         }
                     }
                     if !self.picks.is_empty() {
-                            clear = widgets::chip(ui, "Clear").clicked();
-                            if self.mode == Mode::Area {
-                                undo = widgets::chip(ui, "Undo").clicked();
-                            }
+                        clear = widgets::chip(ui, "Clear").clicked();
+                        if self.mode == Mode::Area {
+                            undo = widgets::chip(ui, "Undo").clicked();
+                        }
                     }
                 });
                 ui.add_space(4.0);
@@ -242,6 +266,8 @@ impl Measure {
             (Some(Reading::Area { area: a, perimeter }), _, n) => {
                 (format!("{}  {}", t("Area"), area(*a)), format!("{} {}   ·   {} {n}", t("Perimeter"), length(*perimeter), t("Points")))
             }
+            (Some(Reading::Length(value)), ..) => (format!("{}  {}", t("Length"), length(*value)), t("Tap another object to measure its length.").into()),
+            (None, Mode::Length, _) => (t("Tap an object").into(), t("Measure the length of a line, arc or polyline.").into()),
             (Some(Reading::Angle(v)), ..) => (format!("{}  {v:.2}°", t("Angle")), snapped_last()),
             (None, Mode::Angle, 0) => (t("Tap a point on the first ray").into(), t(hint).into()),
             (None, Mode::Angle, 1) => (t("Tap the angle vertex").into(), snapped_last()),

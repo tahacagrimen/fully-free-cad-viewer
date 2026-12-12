@@ -31,7 +31,7 @@ pub fn specs() -> Vec<CommandSpec> {
                  {matches: [{handle, type, count, snippet, hit, hitLen}], total, message}",
         ),
         CommandSpec::new("measuregeom", "Measure Geometry", run_measuregeom)
-            .params("{mode: distance|radius|angle|area|volume, ...}")
+            .params("{mode: distance|radius|angle|area|volume|length, ...; length takes handle and returns length}")
             .noundo()
             .interactive(|_| Ok(Box::<MeasureM>::default())),
         CommandSpec::new("radius.measure", "Radius", run_radius)
@@ -471,11 +471,17 @@ fn angle_text(ang: f64) -> String {
 fn run_measuregeom(s: &mut Session, p: &Value) -> Result<Value> {
     match str_param(p, "mode").unwrap_or("distance").to_ascii_lowercase().as_str() {
         "distance" | "d" => s.execute("dist", p),
+        "length" => {
+            let h = targets(s, p)?.first().copied().ok_or_else(|| bad("measuregeom", "select a curve"))?;
+            let curve = s.doc()?.entity(h).and_then(|e| crate::lisp::curve::Curve::of(e))
+                .ok_or_else(|| bad("measuregeom", "the selected object has no measurable curve"))?;
+            Ok(json!({"length": curve.length()}))
+        }
         "radius" | "r" => run_radius(s, p),
         "angle" | "a" => run_angle(s, p),
         "area" | "ar" => s.execute("area", p),
         "volume" | "v" => super::inquiry::run_volume(s, p),
-        _ => Err(bad("measuregeom", "mode must be distance, radius, angle, area or volume")),
+        _ => Err(bad("measuregeom", "mode must be distance, radius, angle, area, volume or length")),
     }
 }
 

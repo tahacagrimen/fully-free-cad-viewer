@@ -9,7 +9,7 @@
 pub type BlockSlots = HashMap<Handle, (Arc<cadcraft_doc::Entity>, Option<Handle>)>;
 
 pub mod builtins;
-mod curve;
+pub(crate) mod curve;
 mod drawing;
 pub mod eval;
 pub mod input;

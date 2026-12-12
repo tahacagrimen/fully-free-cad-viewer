@@ -433,3 +433,15 @@ fn tools_inquiry_volume_adds_and_subtracts_a_running_total() {
     assert!(has(&log, "Volume = 1200"), "{log:?}");
     assert!(!has(&log, "'-"), "{log:?}");
 }
+
+#[test]
+fn object_length_follows_curved_segments_and_the_closing_edge() {
+    let mut s = Session::new();
+    let arc = s.execute("arc", &json!({"center":[0,0], "radius":4, "start":0, "end":270})).unwrap()["handle"].clone();
+    let closed = s.execute("pline", &json!({"vertices":[{"p":[0,0],"bulge":1}, [8,0]], "closed":true})).unwrap()["handle"].clone();
+    let length = |s: &mut Session, handle| {
+        s.execute("measuregeom", &json!({"mode":"length", "handle":handle})).unwrap()["length"].as_f64().unwrap()
+    };
+    assert!((length(&mut s, arc) - 6.0 * std::f64::consts::PI).abs() < 1e-9);
+    assert!((length(&mut s, closed) - (4.0 * std::f64::consts::PI + 8.0)).abs() < 1e-9);
+}
