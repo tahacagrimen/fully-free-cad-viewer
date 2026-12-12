@@ -94,6 +94,18 @@ impl Xf {
     }
 }
 
+/// Paint the drawing shown on the canvas into `rect` through `xf`, with the CPU painter and
+/// clipped to `rect`: the canvas colour, then the display list. For a second, smaller view of the
+/// same drawing, such as a touch magnifier; draws nothing more until the canvas has built its list.
+pub fn paint_view(app: &CadApp, painter: &egui::Painter, rect: Rect, xf: &Xf) {
+    let t = Tokens::get();
+    let p = painter.with_clip_rect(rect);
+    p.rect_filled(rect, 0.0, t.canvas);
+    if let Some(list) = &app.canvas.list {
+        draw_list(&p, xf, list, Rgb(t.canvas.r(), t.canvas.g(), t.canvas.b()), app.session.settings.lwdisplay);
+    }
+}
+
 /// What a display list was built from: drawing uid, revision, tessellation band, hatch level of
 /// detail band, lineweight display, document and active viewport view (see [`ensure_list`]).
 type ListKey = (u64, u64, i32, i32, bool, bool, usize, u64);
@@ -645,7 +657,9 @@ fn paint_pointer_overlay(frame: &mut CanvasPaint<'_>, paper_rect: Option<Rect>, 
     if app.ui.show_viewcube && sheet.is_none() {
         draw_viewcube(app, ui, rect);
     }
-    viewport_label(painter, rect);
+    if app.ui.show_viewport_controls {
+        viewport_label(painter, rect);
+    }
     // Typing and Escape reach the command line even when its overlay is hidden, unless the
     // inline constraint editor already handled this frame's keys (Enter would otherwise repeat
     // `last_command`, e.g. immediately undoing the edit after Cmd+Z).

@@ -1,0 +1,183 @@
+//! CAD View: a free CAD viewer for iOS, running the CADCraft `CadApp` through eframe (winit + wgpu
+//! on Metal) with the touch front end of `cadcraft-ui-touch` around it.
+//!
+//! Drawings live in the app's Documents folder (shown by the Files app); the home screen lists
+//! them, imports more through the system file picker and picks up drawings other apps share.
+#![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
+mod platform;
+
+use std::path::PathBuf;
+
+use cadcraft_engine::Session;
+use cadcraft_ui_egui::{CadApp, Services};
+use cadcraft_ui_touch::{Action, Drawings, TouchUi};
+
+/// File format hooks for the engine, as the desktop app installs them.
+fn install_io() {
+    use cadcraft_engine::cmd::{exchange, file};
+    file::set_io(file::IoHooks {
+        read: |b, name| cadcraft_io::read(b, name).map_err(|e| e.to_string()),
+        write: |d, name| cadcraft_io::write(d, name).map_err(|e| e.to_string()),
+        plot: Some(|d, space, opts| cadcraft_io::plotter::plot(d, space, opts).map_err(|e| e.to_string())),
+    });
+    file::set_controlled_read(|b, name, control| cadcraft_io::read_controlled(b, name, control).map_err(|e| e.to_string()));
+    file::set_noted_io(file::NotedIo {
+        write: |d, name| cadcraft_io::write_framed_noted(d, name, None).map_err(|e| e.to_string()),
+        plot: |d, space, opts| cadcraft_io::plotter::plot_noted(d, space, opts).map_err(|e| e.to_string()),
+    });
+    file::set_image_decoder(|b| cadcraft_io::raster::decode(b).map_err(|e| e.to_string()));
+    file::set_write_as(|d, name, o| {
+        cadcraft_io::write_with(d, name, &cadcraft_io::SaveOptions { version: o.version, binary: o.binary }).map_err(|e| e.to_string())
+    });
+    exchange::set_pdf_import(|bytes, options| cadcraft_io::pdf_read::read_json(bytes, options).map_err(|e| e.to_string()));
+    file::set_entity_codec(file::EntityCodec { groups: cadcraft_io::entity_groups, entity: cadcraft_io::entity_from_groups });
+    file::set_entity_sub_record(cadcraft_io::entity_sub_record);
+    file::set_object_records(cadcraft_io::object_records);
+    file::set_proxies_lost(cadcraft_io::proxies_lost);
+    file::set_dwg_compat_lost(cadcraft_io::dwg_compat_lost);
+    file::set_dwg_notes(cadcraft_io::dwg_notes);
+    // iOS forbids child processes, so the DWG conversion runs in this process. A DWG that makes
+    // the third-party reader abort ends the app instead of only a worker (tracked risk).
+    cadcraft_io::dwg_worker::allow_in_process();
+}
+
+struct Shell {
+    cad: CadApp,
+    touch: TouchUi,
+    documents: Option<PathBuf>,
+}
+
+impl Shell {
+    /// Drawings picked in the system picker or shared from other apps: copied into Documents
+    /// (so they stay on the home screen) and the last one opened.
+    fn take_arrivals(&mut self) {
+        let mut arrived: Vec<PathBuf> = Vec::new();
+        if let Some(docs) = &self.documents {
+            arrived.extend(platform::take_inbox(docs));
+        }
+        for picked in platform::take_picked() {
+            match &self.documents {
+                Some(docs) => match platform::import(&picked, docs, true) {
+                    Ok(path) => arrived.push(path),
+                    Err(e) => self.touch.drawings.error = Some(e),
+                },
+                None => arrived.push(picked),
+            }
+        }
+        if let Some(last) = arrived.last() {
+            self.touch.drawings.refresh();
+            self.touch.drawings.error = None;
+            self.cad.open_path(last);
+        }
+    }
+}
+
+impl eframe::App for Shell {
+    fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        platform::fit_window(cadcraft_ui_egui::theme::Tokens::get().chrome);
+        self.take_arrivals();
+        self.cad.guarded_logic(ctx);
+        self.cad.close_path(ctx);
+    }
+    fn raw_input_hook(&mut self, ctx: &egui::Context, raw: &mut egui::RawInput) {
+        // The window sits inside the safe area (see `platform::fit_window`), so nothing in it is
+        // covered; egui-winit would otherwise inset the content a second time.
+        raw.safe_area_insets = Some(egui::SafeAreaInsets::default());
+        self.touch.raw_input_hook(raw);
+        self.cad.raw_input_hook(ctx, raw);
+        self.cad.before_input(ctx);
+    }
+    fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
+        cadcraft_ui_egui::framework::before_ui(ui.ctx(), &*frame);
+        for action in self.touch.show(&mut self.cad, ui) {
+            match action {
+                Action::PickFiles => platform::pick_files(ui.ctx()),
+                Action::SavePreferences => {
+                    if let Some(storage) = frame.storage_mut() {
+                        eframe::App::save(self, storage);
+                        storage.flush();
+                    }
+                }
+            }
+        }
+    }
+    /// Preferences (drawing-area colours, interface settings) survive restarts. iOS may end the
+    /// app at any time once it is in the background, so they are written often, not only on exit.
+    fn save(&mut self, storage: &mut dyn eframe::Storage) {
+        storage.set_string(cadcraft_ui_egui::options::PROFILE_KEY, self.cad.profile_json());
+        storage.set_string(cadcraft_ui_egui::PREFS_KEY, self.cad.prefs_json());
+    }
+    fn auto_save_interval(&self) -> std::time::Duration {
+        std::time::Duration::from_secs(5)
+    }
+    fn persist_egui_memory(&self) -> bool {
+        false
+    }
+}
+
+/// Minimal stderr logger (the Xcode and simulator consoles show stderr).
+struct StderrLog;
+
+impl log::Log for StderrLog {
+    fn enabled(&self, m: &log::Metadata<'_>) -> bool {
+        m.level() <= log::Level::Info
+    }
+    fn log(&self, r: &log::Record<'_>) {
+        if self.enabled(r.metadata()) {
+            eprintln!("[{}] {}: {}", r.level(), r.target(), r.args());
+        }
+    }
+    fn flush(&self) {}
+}
+
+static LOGGER: StderrLog = StderrLog;
+
+fn main() {
+    if log::set_logger(&LOGGER).is_ok() {
+        log::set_max_level(log::LevelFilter::Info);
+    }
+    if let Err(e) = run() {
+        log::error!("the app could not start: {e}");
+    }
+}
+
+fn run() -> eframe::Result {
+    install_io();
+    // eframe has no default storage folder on iOS; the window always fills the screen.
+    let mut options = eframe::NativeOptions { persistence_path: platform::settings_file(), persist_window: false, ..Default::default() };
+    // wgpu's default limits ask for more than some Apple GPUs report (the iOS simulator's Metal
+    // device has 15 inter-stage shader variables, the default wants 16), and the device is then
+    // refused. Ask for exactly what the adapter supports.
+    if let eframe::egui_wgpu::WgpuSetup::CreateNew(create) = &mut options.wgpu_options.wgpu_setup {
+        create.device_descriptor = std::sync::Arc::new(|adapter| eframe::egui_wgpu::wgpu::DeviceDescriptor {
+            label: Some("cadview device"),
+            required_limits: adapter.limits(),
+            ..Default::default()
+        });
+    }
+    eframe::run_native(
+        "CAD View",
+        options,
+        Box::new(|cc| {
+            cadcraft_ui_egui::framework::install_headless(&cc.egui_ctx);
+            let mut cad = CadApp::new(Session::empty(), Services::default());
+            if let Some(rs) = &cc.wgpu_render_state {
+                cad.set_wgpu(rs, None);
+            }
+            if let Some(storage) = cc.storage {
+                if let Some(profile) = storage.get_string(cadcraft_ui_egui::options::PROFILE_KEY) {
+                    cad.load_profile(&profile);
+                }
+                if let Some(prefs) = storage.get_string(cadcraft_ui_egui::PREFS_KEY) {
+                    cad.load_prefs(&prefs);
+                }
+            }
+            // After the saved preferences, which may name panels the touch screens hide.
+            TouchUi::prepare(&mut cad);
+            let documents = platform::documents_dir();
+            let touch = TouchUi::new(Drawings::new(documents.clone(), platform::bundled_sample()));
+            Ok(Box::new(Shell { cad, touch, documents }))
+        }),
+    )
+}

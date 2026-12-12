@@ -1,0 +1,20 @@
+[package]
+name = "cadcraft-ui-touch"
+description = "Touch-first front end for phones and tablets, on top of the CADCraft egui app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version = "1.95"
+
+[lints]
+workspace = true
+
+[dependencies]
+cadcraft-color = { workspace = true }
+cadcraft-doc = { workspace = true }
+cadcraft-engine = { workspace = true }
+cadcraft-ui-egui = { workspace = true }
+chrono = { workspace = true, features = ["clock"] }
+egui = { workspace = true }
+serde_json = { workspace = true }
+log = { workspace = true }

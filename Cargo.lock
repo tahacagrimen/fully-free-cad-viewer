@@ -973,6 +973,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "cadcraft-ui-touch"
+version = "0.22.0"
+dependencies = [
+ "cadcraft-color",
+ "cadcraft-doc",
+ "cadcraft-engine",
+ "cadcraft-ui-egui",
+ "chrono",
+ "egui",
+ "log",
+ "serde_json",
+]
+
+[[package]]
 name = "cadcraft-web"
 version = "0.22.0"
 dependencies = [
@@ -991,6 +1005,25 @@ dependencies = [
  "wasm-bindgen-futures",
  "wasm-bindgen-test",
  "web-sys",
+]
+
+[[package]]
+name = "cadview-ios"
+version = "0.22.0"
+dependencies = [
+ "cadcraft-engine",
+ "cadcraft-io",
+ "cadcraft-ui-egui",
+ "cadcraft-ui-touch",
+ "eframe",
+ "egui",
+ "log",
+ "objc2 0.6.5",
+ "objc2-core-foundation",
+ "objc2-foundation 0.3.2",
+ "objc2-ui-kit 0.3.2",
+ "objc2-uniform-type-identifiers 0.3.2",
+ "serde_json",
 ]
 
 [[package]]
@@ -5184,9 +5217,11 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d87d638e33c06f577498cbcc50491496a3ed4246998a7fbba7ccb98b1e7eab22"
 dependencies = [
  "bitflags 2.13.2",
+ "block2 0.6.2",
  "objc2 0.6.5",
  "objc2-core-foundation",
  "objc2-foundation 0.3.2",
+ "objc2-uniform-type-identifiers 0.3.2",
 ]
 
 [[package]]

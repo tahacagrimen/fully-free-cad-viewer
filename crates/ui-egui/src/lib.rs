@@ -118,6 +118,12 @@ pub struct UiState {
     pub show_status_bar: bool,
     pub show_command_line: bool,
     pub show_viewcube: bool,
+    /// The "+ | Top | 2D Wireframe" label in the corner of each viewport (AutoCAD's VPCONTROLS).
+    /// A touch front end with its own view controls turns it off.
+    pub show_viewport_controls: bool,
+    /// The strip hidden Tool Sets leave on the left edge (a way back to them). A touch front end
+    /// that never shows Tool Sets turns it off.
+    pub show_toolsets_strip: bool,
     pub show_layer_list: bool,
     /// Keep the system cursor visible over the drawing area (a small crosshair at the centre of the
     /// drawn one) instead of hiding it. Screen magnifiers (Windows Magnifier "follow the mouse
@@ -220,6 +226,8 @@ impl Default for UiState {
             show_status_bar: true,
             show_command_line: true,
             show_viewcube: true,
+            show_viewport_controls: true,
+            show_toolsets_strip: true,
             show_layer_list: false,
             system_cursor: false,
             toolset_tab: "Drafting".into(),
@@ -1400,7 +1408,7 @@ impl CadApp {
             chrome::file_tabs(self, ui);
         }
         let has_doc = !self.session.docs.is_empty() && !self.ui.start_tab;
-        if has_doc && !self.ui.show_toolsets {
+        if has_doc && !self.ui.show_toolsets && self.ui.show_toolsets_strip {
             palettes::toolsets_strip(self, ui);
         }
         self.canvas.esc_used = false;
