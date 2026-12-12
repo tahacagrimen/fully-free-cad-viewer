@@ -14,7 +14,7 @@ pub(super) fn run(s: &mut Session, p: &Value) -> Result<Value> {
         ("leader", [a, b]) if a != b && !text.is_empty() => ("leader", json!({"points":[a,b],"text":text})),
         ("line", [a, b]) if a != b => ("line", json!({"points":[a,b]})),
         ("arrow", [tail, tip]) if tail != tip => ("leader", json!({"points":[tip,tail]})),
-        ("rectangle" | "ellipse", [a, b]) if a.x != b.x && a.y != b.y => {
+        ("rectangle" | "cloud" | "ellipse", [a, b]) if a.x != b.x && a.y != b.y => {
             let delta = *b - *a;
             let (w, h) = (delta.x.abs(), delta.y.abs());
             match kind {
@@ -22,6 +22,7 @@ pub(super) fn run(s: &mut Session, p: &Value) -> Result<Value> {
                     let major = if w >= h { [w / 2.0, 0.0] } else { [0.0, h / 2.0] };
                     ("ellipse", json!({"center":(*a+*b)*0.5,"major":major,"ratio":w.min(h)/w.max(h)}))
                 }
+                "cloud" => ("revcloud", json!({"p1":a,"p2":b,"arcLength":w.min(h)/6.0})),
                 _ => ("rectang", json!({"p1":a,"p2":b,"fillet":0.0,"chamfer":[0,0],"width":0,"rotation":0})),
             }
         }

@@ -15,8 +15,15 @@ pub(crate) struct Drafting {
     message: String,
 }
 
-const MARKUP: &[(&str, &str)] =
-    &[("line", "Line"), ("arrow", "Arrow"), ("rectangle", "Rectangle"), ("ellipse", "Ellipse"), ("text", "Text"), ("leader", "Leader")];
+const MARKUP: &[(&str, &str)] = &[
+    ("line", "Line"),
+    ("arrow", "Arrow"),
+    ("rectangle", "Rectangle"),
+    ("ellipse", "Ellipse"),
+    ("text", "Text"),
+    ("leader", "Leader"),
+    ("cloud", "Revision cloud"),
+];
 impl Drafting {
     pub(crate) fn start(&mut self) {
         *self = Self { tool: "line", ..Default::default() };
