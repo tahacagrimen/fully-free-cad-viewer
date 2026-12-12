@@ -11,6 +11,7 @@ use crate::widgets;
 pub(super) struct Save {
     stem: String,
     dwg: bool,
+    version: Option<u16>,
     message: Option<String>,
 }
 
@@ -22,6 +23,7 @@ impl Save {
         self.stem = format!("{stem} {}", t("copy"));
         self.dwg = path.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("dwg"));
         self.message = None;
+        self.version = None;
     }
 
     pub(super) fn show(&mut self, app: &mut CadApp, ctx: &egui::Context, safe: egui::Rect, dir: Option<&Path>) -> bool {
@@ -41,6 +43,16 @@ impl Save {
                         if widgets::segment(ui, label, self.dwg == dwg).clicked() { self.dwg = dwg; }
                     }
                 });
+                if self.dwg {
+                    egui::ComboBox::from_label(t("DWG version"))
+                        .selected_text(self.version.map(|v| v.to_string()).unwrap_or_else(|| t("Drawing version").into()))
+                        .show_ui(ui, |ui| {
+                            ui.selectable_value(&mut self.version, None, t("Drawing version"));
+                            for version in [2000, 2004, 2007, 2010, 2013, 2018] {
+                                ui.selectable_value(&mut self.version, Some(version), version.to_string());
+                            }
+                        });
+                }
                 if widgets::chip(ui, "Save a copy").clicked() {
                     self.message = Some(self.copy(app, dir).unwrap_or_else(|e| e));
                 }
@@ -64,7 +76,11 @@ impl Save {
         // undo history intact. Publish only the finished file without replacing another entry.
         let work = tempfile::tempdir_in(dir).map_err(|e| e.to_string())?;
         let path = work.path().join(&name);
-        let report = app.run("export", json!({"path": path}))?;
+        let mut params = json!({"path": path});
+        if self.dwg && let Some(version) = self.version {
+            params["version"] = json!(version);
+        }
+        let report = app.run("export", params)?;
         std::fs::hard_link(&path, &target).map_err(|e| {
             if e.kind() == std::io::ErrorKind::AlreadyExists { t("A drawing already has that name.").into() } else { e.to_string() }
         })?;
