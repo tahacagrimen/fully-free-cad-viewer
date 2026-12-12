@@ -2266,3 +2266,125 @@ menu	View	Görünüm
 	{count} more types	{count} tür daha
 	{n} more warnings; see the command line.	{n} uyarı daha; komut satırına bakın.
 	{property}: that value can't be used here.	{property}: bu değer burada kullanılamaz.
+
+# CAD Free View mobile additions. Original Turkish translations of the mobile UI.
+	1 drawing on this device	Bu aygıtta 1 çizim
+	{n} drawings on this device	Bu aygıtta {n} çizim
+	A file already has that name.	Bu adda bir dosya zaten var.
+	A floor plan to try the app with	Uygulamayı denemek için bir kat planı
+	Add a measurement first.	Önce bir ölçüm ekleyin.
+	Add measurement	Ölçüm ekle
+	Angle (degrees)	Açı (derece)
+	Applied.	Uygulandı.
+	Arrow	Ok
+	Back to drawings	Çizimlere dön
+	Block references in this space: {n}	Bu alandaki blok referansları: {n}
+	Bookmark added.	Yer imi eklendi.
+	Bookmark name	Yer imi adı
+	Bookmark this view	Bu görünüme yer imi ekle
+	Bookmarks	Yer imleri
+	Calibration applied.	Ölçek ayarlandı.
+	Choose an editing tool.	Bir düzenleme aracı seçin.
+	Close drawing with unsaved changes?	Kaydedilmemiş değişiklikler içeren çizim kapatılsın mı?
+	Close search	Aramayı kapat
+	Copy name	Kopyanın adı
+	Could not measure	Ölçülemedi
+	Could not measure the object.	Nesne ölçülemedi.
+	Count blocks	Blokları say
+	Counts are partial because the nesting limit was reached.	İç içe blok sınırına ulaşıldığı için sayım eksik.
+	DWG version	DWG sürümü
+	Decimal places	Ondalık basamak
+	Delete drawing?	Çizim silinsin mi?
+	Discard changes	Değişiklikleri at
+	Done	Bitti
+	Draw a stroke with one finger.	Tek parmağınızla bir çizgi çizin.
+	Drawing	Çizim
+	Drawing saved.	Çizim kaydedildi.
+	Drawing version	Çizim sürümü
+	Drawings	Çizimler
+	Drawings folder unavailable.	Çizimler klasörüne erişilemiyor.
+	Edit objects	Nesneleri düzenle
+	Enter a file name without a folder.	Klasör içermeyen bir dosya adı girin.
+	Enter a note and tap its position.	Bir not yazıp yerleştireceğiniz noktaya dokunun.
+	Enter a note and tap the arrow tip.	Bir not yazıp okun ucuna dokunun.
+	Enter a note first.	Önce bir not yazın.
+	Enter a valid distance.	Geçerli bir mesafe girin.
+	Export CSV	CSV olarak dışa aktar
+	Export PDF	PDF olarak dışa aktar
+	Export sheet	Paftayı dışa aktar
+	File name	Dosya adı
+	Find	Bul
+	Find text in the drawing	Çizimde metin bul
+	Hold to aim with the magnifier; points snap to ends, middles and centres.	Büyüteçle hedeflemek için basılı tutun. Noktalar uçlara, orta noktalara ve merkezlere kenetlenir.
+	Keep editing	Düzenlemeye devam et
+	Known length	Bilinen uzunluk
+	Make current	Etkin katman yap
+	Manage	Yönet
+	Markup	İşaretleme
+	Measure a nonzero length and enter its known length.	Sıfırdan büyük bir uzunluk ölçüp bilinen değerini girin.
+	Measure the length of a line, arc or polyline.	Çizgi, yay veya çoklu çizginin uzunluğunu ölçün.
+	Measurement list	Ölçüm listesi
+	Measurements	Ölçümler
+	Modified	Değiştirme tarihi
+	More	Diğer
+	Next match	Sonraki eşleşme
+	No drawings yet	Henüz çizim yok
+	No object at this point.	Bu noktada nesne yok.
+	No recently opened drawings.	Son açılan çizim yok.
+	No snap point nearby	Yakında kenetlenme noktası yok
+	No text matches.	Eşleşen metin yok.
+	Note	Not
+	Objects omitted from this file: {objects}	Bu dosyaya yazılmayan nesneler: {objects}
+	On My iPhone	iPhone’umda
+	Open a DWG or DXF drawing from Files. You can also choose its SHX fonts.	Dosyalar’dan bir DWG veya DXF çizimi açın. Çizimin SHX yazı tiplerini de seçebilirsiniz.
+	Open from Files…	Dosyalar’dan aç…
+	Opening ...	Açılıyor ...
+	Pick a different point to define the angle.	Açıyı tanımlamak için farklı bir nokta seçin.
+	Points	Noktalar
+	Previous match	Önceki eşleşme
+	Rename drawing	Çizimi yeniden adlandır
+	Replace all	Tümünü değiştir
+	Replace in object	Nesnede değiştir
+	Replace text	Metni değiştir
+	Replaced {n} occurrences. Locked objects skipped: {locked}.	{n} eşleşme değiştirildi. Atlanan kilitli nesne sayısı: {locked}.
+	Report name	Rapor adı
+	Reset scale	Ölçeği sıfırla
+	Revision cloud	Revizyon bulutu
+	Sample drawing	Örnek çizim
+	Samples	Örnekler
+	Save a copy	Kopyasını kaydet
+	Save drawing	Çizimi kaydet
+	Saved {name}.	{name} kaydedildi.
+	Scale and precision	Ölçek ve hassasiyet
+	Scale factor: {factor}	Ölçek katsayısı: {factor}
+	Share file	Dosyayı paylaş
+	Show all	Tümünü göster
+	Show only	Yalnız bunu göster
+	Snapped	Kenetlendi
+	Start over	Baştan başla
+	Tap a boundary object.	Bir sınır nesnesine dokunun.
+	Tap a point on the first ray	İlk ışın üzerinde bir noktaya dokunun
+	Tap a point on the second ray	İkinci ışın üzerinde bir noktaya dokunun
+	Tap an object	Bir nesneye dokunun
+	Tap another object to measure its length.	Uzunluğunu ölçmek için başka bir nesneye dokunun.
+	Tap the angle vertex	Açının köşesine dokunun
+	Tap the end to extend.	Uzatılacak uca dokunun.
+	Tap the first object near the end to keep.	İlk nesnenin korunacak ucuna yakın bir noktaya dokunun.
+	Tap the first point	İlk noktaya dokunun
+	Tap the first point.	İlk noktaya dokunun.
+	Tap the next corner	Sonraki köşeye dokunun
+	Tap the note position.	Notun konumuna dokunun.
+	Tap the object to offset.	Ötelenecek nesneye dokunun.
+	Tap the portion to remove.	Kaldırılacak bölüme dokunun.
+	Tap the second object near the end to keep.	İkinci nesnenin korunacak ucuna yakın bir noktaya dokunun.
+	Tap the second point	İkinci noktaya dokunun
+	Tap the second point.	İkinci noktaya dokunun.
+	Tap the side for the new object.	Yeni nesnenin yerleştirileceği tarafa dokunun.
+	This value is too large to export.	Bu değer dışa aktarılamayacak kadar büyük.
+	White background	Beyaz arka plan
+	copy	kopya
+	Installed font: {name}	Yüklenen yazı tipi: {name}
+	Could not open the print dialog.	Yazdırma penceresi açılamadı.
+	Printing is unavailable for this file.	Bu dosya yazdırılamıyor.
+	File unavailable.	Dosyaya erişilemiyor.
+	System language	Sistem dili

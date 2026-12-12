@@ -96,7 +96,7 @@ impl Shell {
 impl eframe::App for Shell {
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         platform::fit_window(cadcraft_ui_egui::theme::Tokens::get().chrome);
-        self.take_arrivals();
+        cadcraft_ui_egui::i18n::with_language(self.cad.language(), || self.take_arrivals());
         self.cad.guarded_logic(ctx);
         self.cad.close_path(ctx);
     }
@@ -198,6 +198,10 @@ fn run() -> eframe::Result {
         Box::new(|cc| {
             cadcraft_ui_egui::framework::install_headless(&cc.egui_ctx);
             let mut cad = CadApp::new(Session::empty(), Services::default());
+            #[cfg(target_os = "ios")]
+            {
+                cad.system_languages = objc2_foundation::NSLocale::preferredLanguages().iter().map(|s| s.to_string()).collect();
+            }
             if let Some(rs) = &cc.wgpu_render_state {
                 cad.set_wgpu(rs, None);
             }

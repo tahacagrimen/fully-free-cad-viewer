@@ -21,7 +21,6 @@ enum Order {
     Recent,
 }
 
-
 /// How often the folder is listed again while the home screen shows (files can arrive from the
 /// Files app or from another app at any time).
 const RESCAN: Duration = Duration::from_secs(2);
@@ -167,11 +166,34 @@ pub(crate) fn home(touch: &mut TouchUi, app: &mut CadApp, ctx: &egui::Context, s
                 });
             });
             let count = touch.drawings.entries.len();
-            let summary = if count == 1 { t("1 drawing on this device").to_owned() } else { t("{n} drawings on this device").replace("{n}", &count.to_string()) };
+            let summary = if count == 1 {
+                t("1 drawing on this device").to_owned()
+            } else {
+                t("{n} drawings on this device").replace("{n}", &count.to_string())
+            };
             ui.label(egui::RichText::new(summary).size(13.0).color(tokens.text_dim));
         });
         let body = egui::Rect::from_min_max(egui::pos2(safe.min.x + 16.0, header.max.y), egui::pos2(safe.max.x - 16.0, safe.max.y));
         ui.scope_builder(egui::UiBuilder::new().max_rect(body), |ui| {
+            let preference = app.ui.interface_language;
+            let mut next = preference;
+            egui::ComboBox::from_label(t("Interface language"))
+                .selected_text(if preference.code() == "auto" { t("System language") } else { preference.name() })
+                .show_ui(ui, |ui| {
+                    use cadcraft_ui_egui::i18n::Preference;
+                    for (choice, label) in
+                        [(Preference::Auto, t("System language")), (Preference::English, "English"), (Preference::Turkish, "Türkçe")]
+                    {
+                        ui.selectable_value(&mut next, choice, label);
+                    }
+                });
+            if next != preference {
+                if let Err(e) = app.run("ui.language", serde_json::json!({"lang":next.code()})) {
+                    touch.drawings.error = Some(e);
+                } else {
+                    touch.actions.push(Action::SavePreferences);
+                }
+            }
             if let Some(note) = &touch.drawings.notice {
                 let label = ui.label(note);
                 ctx.accesskit_node_builder(label.id, |n| n.set_live(egui::accesskit::Live::Polite));
@@ -277,7 +299,9 @@ fn empty(ui: &mut egui::Ui, touch: &mut TouchUi, tokens: &Tokens) {
         ui.add_space(10.0);
         ui.label(egui::RichText::new(t("No drawings yet")).size(19.0).strong().color(tokens.text));
         ui.add_space(4.0);
-        ui.label(egui::RichText::new(t("Open a DWG or DXF drawing from Files. You can also choose its SHX fonts.")).size(14.0).color(tokens.text_dim));
+        ui.label(
+            egui::RichText::new(t("Open a DWG or DXF drawing from Files. You can also choose its SHX fonts.")).size(14.0).color(tokens.text_dim),
+        );
         ui.add_space(16.0);
         if widgets::primary(ui, "Open from Files…").clicked() {
             touch.actions.push(Action::PickFiles);
