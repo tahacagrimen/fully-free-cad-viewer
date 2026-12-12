@@ -3,7 +3,7 @@
 use cadcraft_engine::geom::Vec2;
 use cadcraft_ui_egui::{CadApp, i18n::t, theme::Tokens};
 use egui::{Rect, Stroke};
-use serde_json::json;
+use serde_json::{Value, json};
 
 use crate::widgets;
 
@@ -12,6 +12,7 @@ pub(crate) struct Drafting {
     tool: &'static str,
     first: Option<(Vec2, Option<String>)>,
     text: String,
+    distance: String,
     message: String,
 }
 
@@ -25,9 +26,11 @@ const MARKUP: &[(&str, &str)] = &[
     ("cloud", "Revision cloud"),
     ("freehand", "Freehand"),
 ];
+const EDIT: &[(&str, &str)] = &[("trim", "Trim"), ("extend", "Extend"), ("offset", "Offset"), ("fillet", "Fillet"), ("chamfer", "Chamfer")];
+
 impl Drafting {
-    pub(crate) fn start(&mut self) {
-        *self = Self { tool: "line", ..Default::default() };
+    pub(crate) fn start(&mut self, editing: bool) {
+        *self = Self { tool: if editing { "trim" } else { "line" }, distance: "1".into(), ..Default::default() };
     }
 
     pub(crate) fn freehand(&self) -> bool {
@@ -40,12 +43,19 @@ impl Drafting {
             ("text", _) => "Enter a note and tap its position.",
             ("leader", false) => "Enter a note and tap the arrow tip.",
             ("leader", true) => "Tap the note position.",
+            ("trim" | "extend", false) => "Tap a boundary object.",
+            ("trim", true) => "Tap the portion to remove.",
+            ("extend", true) => "Tap the end to extend.",
+            ("offset", false) => "Tap the object to offset.",
+            ("offset", true) => "Tap the side for the new object.",
+            ("fillet" | "chamfer", false) => "Tap the first object near the end to keep.",
+            ("fillet" | "chamfer", true) => "Tap the second object near the end to keep.",
             (_, false) => "Tap the first point.",
             (_, true) => "Tap the second point.",
         }
     }
 
-    pub(crate) fn show(&mut self, app: &CadApp, ctx: &egui::Context, stroke: &[egui::Pos2]) -> (Option<Rect>, bool) {
+    pub(crate) fn show(&mut self, app: &CadApp, ctx: &egui::Context, editing: bool, stroke: &[egui::Pos2]) -> (Option<Rect>, bool) {
         let Some(canvas) = app.canvas.rect else { return (None, true) };
         let tokens = Tokens::get();
         let paint = ctx.layer_painter(egui::LayerId::new(egui::Order::Middle, egui::Id::unique("drafting_marks"))).with_clip_rect(canvas);
@@ -63,7 +73,7 @@ impl Drafting {
                 egui::Frame::NONE.fill(tokens.panel).inner_margin(7).corner_radius(10).show(ui, |ui| {
                     ui.set_width((canvas.width() - 30.0).max(1.0));
                     ui.horizontal_wrapped(|ui| {
-                        let tools = MARKUP;
+                        let tools = if editing { EDIT } else { MARKUP };
                         let name = tools.iter().find(|(id, _)| *id == self.tool).map(|(_, label)| *label).unwrap_or("");
                         egui::ComboBox::from_id_salt("drafting_mode").selected_text(t(name)).show_ui(ui, |ui| {
                             for &(id, label) in tools {
@@ -84,6 +94,10 @@ impl Drafting {
                         let label = ui.label(t("Note"));
                         ui.text_edit_singleline(&mut self.text).labelled_by(label.id);
                     }
+                    if matches!(self.tool, "offset" | "fillet" | "chamfer") {
+                        let label = ui.label(t(if self.tool == "fillet" { "Radius" } else { "Distance" }));
+                        ui.text_edit_singleline(&mut self.distance).labelled_by(label.id);
+                    }
                     ui.label(t(self.hint()));
                     if !self.message.is_empty() {
                         let r = ui.label(&self.message);
@@ -94,10 +108,10 @@ impl Drafting {
         (Some(card.response.rect), keep)
     }
 
-    pub(crate) fn tap(&mut self, app: &mut CadApp, at: egui::Pos2) {
+    pub(crate) fn tap(&mut self, app: &mut CadApp, at: egui::Pos2, editing: bool) {
         let Some(xf) = app.canvas.xf else { return };
         let world = xf.to_world(at);
-        let result = self.mark(app, world);
+        let result = if editing { self.edit(app, world, 18.0 / xf.scale) } else { self.mark(app, world) };
         self.report(result);
     }
 
@@ -135,5 +149,38 @@ impl Drafting {
             return Ok(false);
         };
         app.run("markup", json!({"kind":self.tool,"points":points,"text":self.text})).map(|_| true)
+    }
+
+    fn edit(&mut self, app: &mut CadApp, point: Vec2, reach: f64) -> Result<bool, String> {
+        let value = if matches!(self.tool, "offset" | "fillet" | "chamfer") {
+            self.distance
+                .trim()
+                .parse::<f64>()
+                .ok()
+                .filter(|n| n.is_finite() && *n >= 0.0 && (self.tool != "offset" || *n > 0.0))
+                .ok_or_else(|| t("Enter a valid distance.").to_owned())?
+        } else {
+            0.0
+        };
+        let hit = || {
+            let s = app.session.state().map_err(|e| e.to_string())?;
+            app.session
+                .pick_object(&s.edit_space(), point, reach)
+                .map_err(|e| e.to_string())?
+                .map(|h| h.hex())
+                .ok_or_else(|| t("No object at this point.").to_owned())
+        };
+        let Some((first, Some(h1))) = &self.first else {
+            self.first = Some((point, Some(hit()?)));
+            return Ok(false);
+        };
+        let params: Value = match self.tool {
+            "offset" => json!({"handle":h1,"distance":value,"side":point}),
+            "trim" | "extend" => json!({"handle":hit()?,"pick":point,"edges":[h1]}),
+            "fillet" => json!({"h1":h1,"p1":first,"h2":hit()?,"p2":point,"radius":value}),
+            "chamfer" => json!({"h1":h1,"p1":first,"h2":hit()?,"p2":point,"d1":value,"d2":value}),
+            _ => return Err(t("Choose an editing tool.").into()),
+        };
+        app.run(self.tool, params).map(|_| true)
     }
 }

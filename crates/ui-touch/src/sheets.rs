@@ -195,6 +195,9 @@ pub(crate) fn more(
                     if widgets::chip(ui, "Markup").clicked() {
                         *tool = Some(crate::Tool::Markup);
                     }
+                    if widgets::chip(ui, "Edit objects").clicked() {
+                        *tool = Some(crate::Tool::Edit);
+                    }
                 });
                 toggle_grid = widgets::switch_row(ui, "Grid", grid);
                 toggle_white = widgets::switch_row(ui, "White background", white);

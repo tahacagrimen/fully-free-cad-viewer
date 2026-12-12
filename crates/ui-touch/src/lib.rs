@@ -63,6 +63,7 @@ enum Tool {
     /// Takes taps on the drawing.
     Measure,
     Markup,
+    Edit,
     /// The search bar.
     Find,
 }
@@ -201,14 +202,15 @@ impl TouchUi {
                         ctx.request_repaint_after(std::time::Duration::from_millis(50));
                     }
                 }
-                Some(Tool::Markup) => {
+                Some(tool @ (Tool::Edit | Tool::Markup)) => {
+                    let editing = tool == Tool::Edit;
                     for tap in taps {
-                        self.drafting.tap(app, tap.at);
+                        self.drafting.tap(app, tap.at, editing);
                     }
                     for stroke in self.gestures.take_strokes() {
                         self.drafting.stroke(app, &stroke);
                     }
-                    let (rect, keep) = self.drafting.show(app, &ctx, self.gestures.stroke());
+                    let (rect, keep) = self.drafting.show(app, &ctx, editing, self.gestures.stroke());
                     over_canvas.extend(rect);
                     if egui::Popup::is_any_open(&ctx) {
                         over_canvas.extend(app.canvas.rect);
@@ -336,8 +338,8 @@ impl TouchUi {
         self.measure.clear();
         self.sheet = None;
         self.tool = on.then_some(tool);
-        if tool == Tool::Markup {
-            self.drafting.start();
+        if matches!(tool, Tool::Edit | Tool::Markup) {
+            self.drafting.start(tool == Tool::Edit);
         }
         if self.tool == Some(Tool::Find) {
             self.search.open();
