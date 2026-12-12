@@ -12,6 +12,9 @@ use crate::run;
 use crate::sheet::Sheet;
 use crate::widgets::{self, End, Row};
 
+const PRIVACY_POLICY: &str = "https://github.com/tahacagrimen/fully-free-cad-viewer/blob/main/apps/cadview-ios/PRIVACY.md";
+const SUPPORT: &str = "https://github.com/tahacagrimen/fully-free-cad-viewer/blob/main/apps/cadview-ios/SUPPORT.md";
+
 const CHOICES: [Preference; 7] =
     [Preference::Auto, Preference::English, Preference::Turkish, Preference::German, Preference::Italian, Preference::Spanish, Preference::French];
 
@@ -76,6 +79,13 @@ pub(super) fn show(app: &mut CadApp, ctx: &egui::Context) -> Shown {
             });
             widgets::note(ui, t("Drawings that use this font will show their text with it."));
             widgets::heading(ui, "About");
+            widgets::group(ui, |ui| {
+                for (name, url) in [("Privacy Policy", PRIVACY_POLICY), ("Support", SUPPORT)] {
+                    if Row::new(name).end(End::Forward).show(ui).clicked() {
+                        ctx.open_url(egui::OpenUrl::new_tab(url));
+                    }
+                }
+            });
             widgets::note(ui, t("CAD Free View is free, has no ads or accounts, and keeps your drawings on this device."));
         },
     );

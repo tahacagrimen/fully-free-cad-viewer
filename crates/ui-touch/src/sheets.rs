@@ -69,21 +69,28 @@ impl Layers {
                 if layers.len() > MANY {
                     widgets::field_with(ui, Some(Glyph::Search), &mut self.query, "Search layers", "Search layers");
                 }
+                let mut pills = |ui: &mut egui::Ui| {
+                    let all = ui.add_enabled_ui(visible < layers.len(), |ui| widgets::pill(ui, None, "Show all", Tone::Quiet));
+                    if all.inner.clicked() {
+                        command = Some(("layon", serde_json::json!({"thaw": true})));
+                    }
+                    if can_restore && widgets::pill(ui, Some(Glyph::Undo), "Previous", Tone::Quiet).clicked() {
+                        command = Some(("layerp", serde_json::json!({})));
+                    }
+                };
                 ui.horizontal(|ui| {
                     let summary =
                         t("{shown} of {total} shown").replace("{shown}", &visible.to_string()).replace("{total}", &layers.len().to_string());
                     ui.add_space(6.0);
                     ui.label(theme::text(summary, 14.0, Weight::Medium, Palette::get().text_dim));
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        let all = ui.add_enabled_ui(visible < layers.len(), |ui| widgets::pill(ui, None, "Show all", Tone::Quiet));
-                        if all.inner.clicked() {
-                            command = Some(("layon", serde_json::json!({"thaw": true})));
-                        }
-                        if can_restore && widgets::pill(ui, Some(Glyph::Undo), "Previous", Tone::Quiet).clicked() {
-                            command = Some(("layerp", serde_json::json!({})));
-                        }
-                    });
+                    if !can_restore {
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), &mut pills);
+                    }
                 });
+                // Both buttons and the summary don't fit side by side in every language.
+                if can_restore {
+                    ui.horizontal(&mut pills);
+                }
                 let wanted = self.query.trim().to_lowercase();
                 let matching: Vec<&Layer> = layers.iter().filter(|l| wanted.is_empty() || l.name.to_lowercase().contains(&wanted)).collect();
                 if matching.is_empty() {

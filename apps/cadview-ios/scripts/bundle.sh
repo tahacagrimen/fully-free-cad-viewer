@@ -10,7 +10,7 @@
 #   apps/cadview-ios/scripts/bundle.sh --archive       device build, then target/ios/CADView.xcarchive
 #                                                      for `xcodebuild -exportArchive` (TestFlight)
 #
-# Environment: BUNDLE_ID (default dev.local.cadview), PROFILE=debug for a debug build.
+# Environment: BUNDLE_ID (default dev.local.cadview), VERSION (default below), PROFILE=debug for a debug build.
 set -euo pipefail
 
 here=${0:A:h}
@@ -41,7 +41,7 @@ cargo_flags=(--target "$target" -p cadview-ios)
 cargo build "${cargo_flags[@]}"
 
 bundle_id=${BUNDLE_ID:-dev.local.cadview}
-version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+version=${VERSION:-1.0} # the app's own version in the App Store; the one in Cargo.toml is CADCraft's
 build=$(git rev-list --count HEAD 2>/dev/null || echo 1)
 
 out=target/ios/$mode

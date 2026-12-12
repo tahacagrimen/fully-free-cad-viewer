@@ -37,7 +37,7 @@ cargo clippy -p cadview-ios --target aarch64-apple-ios-sim --all-targets -- -D w
 cargo xtask layers                                 # ui-touch is L5; cadview-ios is exempt like the other apps
 ```
 
-The bundle id defaults to `dev.local.cadview`. TestFlight builds use `BUNDLE_ID=com.tahacagrimen.cadfreeview`; the build number is the commit count, so commit before archiving. `bundle.sh` fills in `ios/Info.plist`, and also compiles `ios/AppIcon.png` with `actool` when that file exists.
+The bundle id defaults to `dev.local.cadview`. TestFlight builds use `BUNDLE_ID=com.tahacagrimen.cadfreeview`; the build number is the commit count, so commit before archiving. The App Store version is `VERSION` in `bundle.sh` (not the one in `Cargo.toml`, which is CADCraft's); raise it for each release. `bundle.sh` fills in `ios/Info.plist`, and also compiles `ios/AppIcon.png` with `actool` when that file exists.
 
 Known failure from upstream, not ours: `cargo test -p cadcraft-ui-egui` fails `opening::tests::the_escape_that_closes_a_list_grips_choices_does_not_cancel_the_open`.
 
