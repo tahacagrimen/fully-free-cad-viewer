@@ -209,6 +209,12 @@ pub(super) fn take_shared() -> Vec<Result<PathBuf, String>> {
 }
 
 /// Present the system activity or print controller for an actual, completed file.
+pub(super) fn open_link(url: &str) {
+    let (Some(mtm), Some(url)) = (MainThreadMarker::new(), NSURL::URLWithString(&NSString::from_str(url))) else { return };
+    // SAFETY: the options are empty, so they hold no value of a wrong type, and UIKit accepts no completion block.
+    unsafe { UIApplication::sharedApplication(mtm).openURL_options_completionHandler(&url, &NSDictionary::new(), None) };
+}
+
 pub(super) fn present_file(path: &std::path::Path, print: bool) -> Result<(), String> {
     use cadcraft_ui_egui::i18n::t;
     use objc2_ui_kit::{UIActivityViewController, UIPrintInteractionController};

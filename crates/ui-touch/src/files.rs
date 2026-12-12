@@ -301,6 +301,7 @@ pub(crate) fn home(touch: &mut TouchUi, app: &mut CadApp, ctx: &egui::Context) {
         if shown.add_font {
             touch.actions.push(Action::PickFiles);
         }
+        touch.actions.extend(shown.link.map(Action::OpenLink));
     }
 }
 

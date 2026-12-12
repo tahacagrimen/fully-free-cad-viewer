@@ -65,6 +65,8 @@ pub enum Action {
     /// Show the system file picker so the user can import drawings.
     PickFiles,
     OpenModel(std::path::PathBuf),
+    /// Open a web page in the browser.
+    OpenLink(&'static str),
     PickPhoto,
     RecordVoice,
     FinishRecording,

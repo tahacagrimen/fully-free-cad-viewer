@@ -107,6 +107,14 @@ pub fn pick_files(ctx: &egui::Context) {
     log::warn!("no file picker on this platform ({ctx:?})");
 }
 
+/// Open a web page in the user's browser.
+pub fn open_link(url: &str) {
+    #[cfg(target_os = "ios")]
+    ios_picker::open_link(url);
+    #[cfg(not(target_os = "ios"))]
+    log::warn!("no browser on this platform ({url})");
+}
+
 pub fn present_file(path: &Path, print: bool) -> Result<(), String> {
     #[cfg(target_os = "ios")]
     return ios_picker::present_file(path, print);

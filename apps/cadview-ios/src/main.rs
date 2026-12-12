@@ -167,6 +167,7 @@ impl eframe::App for Shell {
             for action in actions {
                 match action {
                     Action::OpenModel(path) => self.open_file(&path, ui.ctx()),
+                    Action::OpenLink(url) => platform::open_link(url),
                     Action::PickPhoto => platform::pick_photo(ui.ctx()),
                     Action::RecordVoice => match platform::start_recording(ui.ctx()) {
                         Ok(()) => self.touch.recording_started(),

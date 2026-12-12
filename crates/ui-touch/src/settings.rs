@@ -39,6 +39,8 @@ pub(super) struct Shown {
     pub(super) changed: bool,
     /// The user wants to choose a font file.
     pub(super) add_font: bool,
+    /// A web page the user wants to read.
+    pub(super) link: Option<&'static str>,
 }
 
 /// Whether the drawing area is white.
@@ -54,7 +56,7 @@ pub(crate) fn set_white(app: &mut CadApp, white: bool) {
 
 pub(super) fn show(app: &mut CadApp, ctx: &egui::Context) -> Shown {
     const THEMES: [ThemePref; 3] = ThemePref::ALL;
-    let (mut theme, mut language, mut background, mut add_font) = (None, None, None, false);
+    let (mut theme, mut language, mut background, mut add_font, mut link) = (None, None, None, false, None);
     let (now, white) = (app.ui.interface_language, white(app));
     let sheet = Sheet::new("touch_settings", t("Settings")).show(
         ctx,
@@ -82,7 +84,7 @@ pub(super) fn show(app: &mut CadApp, ctx: &egui::Context) -> Shown {
             widgets::group(ui, |ui| {
                 for (name, url) in [("Privacy Policy", PRIVACY_POLICY), ("Support", SUPPORT)] {
                     if Row::new(name).end(End::Forward).show(ui).clicked() {
-                        ctx.open_url(egui::OpenUrl::new_tab(url));
+                        link = Some(url);
                     }
                 }
             });
@@ -102,7 +104,7 @@ pub(super) fn show(app: &mut CadApp, ctx: &egui::Context) -> Shown {
     if changed {
         ctx.request_repaint();
     }
-    Shown { open: sheet.open, changed, add_font }
+    Shown { open: sheet.open, changed, add_font, link }
 }
 
 #[cfg(test)]
