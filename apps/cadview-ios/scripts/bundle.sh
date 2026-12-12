@@ -46,6 +46,7 @@ mkdir -p "$app"
 cp "target/$target/$profile/cadview-ios" "$app/cadview-ios"
 sed -e "s/\$(BUNDLE_ID)/$bundle_id/" -e "s/\$(VERSION)/$version/" -e "s/\$(BUILD)/$build/" \
   "$app_dir/ios/Info.plist" > "$app/Info.plist"
+cp "$app_dir/ios/PrivacyInfo.xcprivacy" "$app/PrivacyInfo.xcprivacy"
 cp examples/apartment.dxf "$app/sample.dxf"
 
 # App icon: compile an asset catalog from the 1024-pixel master with actool, which also writes the
