@@ -225,7 +225,7 @@ pub fn read(bytes: &[u8]) -> Result<Drawing> {
 
 /// The DWG bridge emits explicit viewport defaults that are absent from its source. `control`
 /// gets the stages and can stop the read ([`crate::read_controlled`]).
-pub(super) fn read_with_origin(bytes: &[u8], from_dwg: bool, control: &ReadControl) -> Result<Drawing> {
+pub(super) fn read_with_origin(bytes: impl AsRef<[u8]>, from_dwg: bool, control: &ReadControl) -> Result<Drawing> {
     read_budgeted(bytes, 4_000_000, hatch::MAX_READ_CURVE_POINTS, None, from_dwg, control)
 }
 
@@ -245,7 +245,7 @@ const RECORD_SECTIONS: [&str; 4] = ["TABLES", "BLOCKS", "ENTITIES", "OBJECTS"];
 /// Import DXF sections while sharing one materialized-table-cell budget and one hatch curve-point
 /// budget across blocks and entity sections. `entities_refused_past` is for tests (see `Rx`).
 fn read_budgeted(
-    bytes: &[u8],
+    bytes: impl AsRef<[u8]>,
     mut table_cells_left: usize,
     curve_points: usize,
     entities_refused_past: Option<usize>,
@@ -254,7 +254,8 @@ fn read_budgeted(
 ) -> Result<Drawing> {
     // Splitting the text into groups (craft-dxf) has no check inside; it is checked around.
     control.stage(ReadStage::ParsingDxf);
-    let parsed = craft_dxf::parse(bytes);
+    let parsed = craft_dxf::parse(bytes.as_ref());
+    drop(bytes);
     #[cfg(test)]
     if CANCEL_IN_PARSE.with(std::cell::Cell::get) {
         control.cancel();
@@ -364,6 +365,8 @@ fn read_budgeted(
             _ => {}
         }
     }
+    drop(seen_handles);
+    drop(reserved_entity_handles);
     // Proxy graphics name layers and linetypes by their place in the file's tables, and saving
     // writes them unchanged: the tables keep the file's order, with what CADCraft adds after it.
     keep_file_order(&mut d.layers, |l| &l.name, &rx.proxy_tables.layers, &[]);

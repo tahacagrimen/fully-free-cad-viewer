@@ -97,7 +97,7 @@ fn ext(name: impl AsRef<Path>) -> String {
 /// Read a drawing; the format comes from the content (DXF ASCII/binary, DWG) or the name
 /// (SVG and gzip-compressed SVGZ).
 pub fn read(bytes: &[u8], name: impl AsRef<Path>) -> Result<Drawing> {
-    read_source(bytes, name.as_ref()).map(|(d, _)| d)
+    read_controlled(bytes, name, &ReadControl::default())
 }
 
 /// [`read`] for a read on another thread (#3830): its stages go to `control`, and once `control`
@@ -105,13 +105,15 @@ pub fn read(bytes: &[u8], name: impl AsRef<Path>) -> Result<Drawing> {
 /// sections, every few hundred records and between the passes that put the drawing together; a
 /// DWG's conversion can't be stopped once it runs, so it is checked before and after.
 pub fn read_controlled(bytes: &[u8], name: impl AsRef<Path>, control: &ReadControl) -> Result<Drawing> {
-    read_source_with(bytes, name.as_ref(), control).map(|(d, _)| d)
+    read_source_with(bytes, name.as_ref(), control, None)
 }
 
 /// [`read`], also returning the DXF rendition a DWG was read through (`None` for other files),
 /// which the round-trip harness counts.
 pub(crate) fn read_source(bytes: &[u8], name: &Path) -> Result<(Drawing, Option<Vec<u8>>)> {
-    read_source_with(bytes, name, &ReadControl::default())
+    let mut converted = None;
+    let drawing = read_source_with(bytes, name, &ReadControl::default(), Some(&mut converted))?;
+    Ok((drawing, converted))
 }
 
 #[cfg(test)]
@@ -121,7 +123,7 @@ thread_local! {
 }
 
 /// [`read_source`] with a [`ReadControl`] ([`read_controlled`]).
-fn read_source_with(bytes: &[u8], name: &Path, control: &ReadControl) -> Result<(Drawing, Option<Vec<u8>>)> {
+fn read_source_with(bytes: &[u8], name: &Path, control: &ReadControl, converted: Option<&mut Option<Vec<u8>>>) -> Result<Drawing> {
     let stop = || if control.cancelled() { Err(IoError::Cancelled) } else { Ok(()) };
     stop()?;
     if craft_dwg::is_dwg(bytes) {
@@ -134,14 +136,20 @@ fn read_source_with(bytes: &[u8], name: &Path, control: &ReadControl) -> Result<
         // A cancel that came while the DWG was converted wins over the conversion's own failure.
         stop()?;
         let (dxf, notes) = decoded.map_err(dwg_error)?;
-        let mut d = dxf_read::read_with_origin(&dxf, true, control).map_err(|e| match e {
+        // Normal opens can release the converted DXF as soon as its tags are parsed.
+        // Only the round-trip harness needs the original rendition after reading.
+        let source = match converted {
+            Some(slot) => std::borrow::Cow::Borrowed(slot.insert(dxf).as_slice()),
+            None => std::borrow::Cow::Owned(dxf),
+        };
+        let mut d = dxf_read::read_with_origin(source, true, control).map_err(|e| match e {
             IoError::Cancelled => IoError::Cancelled,
             e => IoError::Format(format!("{e} (in the DXF converted from this DWG)")),
         })?;
         // As for the other formats below: a cancel after the reader's last check is still a cancel.
         stop()?;
         d.read_notes = notes.into_iter().map(|note| cadcraft_dwg_message(&note)).collect();
-        return Ok((d, Some(dxf)));
+        return Ok(d);
     }
     let d = match (Format::from_path(name), ext(name).as_str()) {
         (Some(Format::Svg | Format::Svgz), _) => svg_read::read(bytes),
@@ -153,7 +161,7 @@ fn read_source_with(bytes: &[u8], name: &Path, control: &ReadControl) -> Result<
         (_, e) => Err(IoError::Unsupported(e.to_string())),
     }?;
     stop()?;
-    Ok((d, None))
+    Ok(d)
 }
 
 /// Write a drawing in the format chosen by the name's extension. Images (PNG, SVG, PDF) show
