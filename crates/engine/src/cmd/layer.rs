@@ -59,7 +59,7 @@ pub fn specs() -> Vec<CommandSpec> {
             .menu(&["Format", "Layer Tools", "Unlock Layer"])
             .params("{handles?}")
             .interactive(|_| Ok(Box::new(SelectRun::single("layulk", "LAYULK", "Select an object on the layer to be unlocked")))),
-        CommandSpec::new("layon", "Turn All Layers On", |s, _| all_layers(s, |l| l.on = true)),
+        CommandSpec::new("layon", "Turn All Layers On", |s, p| all_layers(s, |l| { l.on = true; if p["thaw"] == true { l.frozen = false; } })).params("{thaw?: also thaw frozen layers}"),
         CommandSpec::new("laythw", "Thaw All Layers", |s, _| all_layers(s, |l| l.frozen = false)),
         CommandSpec::new("layerp", "Previous Layer", run_layerp).menu(&["Format", "Layer Tools", "Previous Layer"]),
         CommandSpec::new("layerstate.save", "Save Layer State", run_state_save)
@@ -253,6 +253,9 @@ fn run_set(s: &mut Session, p: &Value) -> Result<Value> {
         }
     }
     let d = s.doc_mut()?;
+    if d.layer(&old).is_some_and(|l| l.on != updated.on || l.frozen != updated.frozen) {
+        prev_push(d);
+    }
     let l = d.layer_mut(&old).ok_or_else(|| bad("layer.set", format!("no layer `{name}`")))?;
     *l = updated;
     if let Some(nn) = new_name {
@@ -287,16 +290,16 @@ fn repoint(store: &mut cadcraft_doc::EntityStore, old: &str, new: &str) {
 fn run_current(s: &mut Session, p: &Value) -> Result<Value> {
     let name = str_param(p, "name").ok_or_else(|| bad("layer.current", "`name` is required"))?.to_string();
     let d = s.doc_mut()?;
-    let l = d.layer_mut(&name).ok_or_else(|| bad("layer.current", format!("no layer `{name}`")))?;
-    l.frozen = false;
-    let n = l.name.clone();
+    let n = d.layer(&name).ok_or_else(|| bad("layer.current", format!("no layer `{name}`")))?.name.clone();
     prev_push(d);
+    if let Some(l) = d.layer_mut(&name) { l.frozen = false; }
     d.header.set_str("CLAYER", &n);
     ok()
 }
 
 fn prev_push(d: &mut cadcraft_doc::Drawing) {
     let snap = serde_json::to_string(&d.layers).unwrap_or_default();
+    d.header.set_str("CADCRAFT_LAYERP_CURRENT", &d.header.str("CLAYER", "0"));
     d.header.set_str("CADCRAFT_LAYERP", &snap);
 }
 
@@ -304,7 +307,16 @@ fn run_layerp(s: &mut Session, _p: &Value) -> Result<Value> {
     let d = s.doc_mut()?;
     let snap = d.header.str("CADCRAFT_LAYERP", "");
     let layers: Vec<Layer> = serde_json::from_str(&snap).map_err(|_| bad("layerp", "No previous layer state."))?;
-    d.layers = layers.into();
+    let current = d.header.str("CADCRAFT_LAYERP_CURRENT", "");
+    // The drawing may have gained, lost or renamed layers since the snapshot.
+    for previous in layers {
+        if let Some(layer) = d.layer_mut(&previous.name) {
+            *layer = previous;
+        }
+    }
+    if d.layer(&current).is_some() {
+        d.header.set_str("CLAYER", &current);
+    }
     Ok(json!({"message": "Restored previous layer states."}))
 }
 
@@ -412,7 +424,7 @@ fn set_obj_layers(s: &mut Session, p: &Value, f: fn(&mut Layer)) -> Result<Value
     Ok(json!({ "layers": ls }))
 }
 
-fn all_layers(s: &mut Session, f: fn(&mut Layer)) -> Result<Value> {
+fn all_layers(s: &mut Session, f: impl FnMut(&mut Layer)) -> Result<Value> {
     let d = s.doc_mut()?;
     prev_push(d);
     d.layers.iter_mut().for_each(f);

@@ -38,6 +38,8 @@ pub(crate) fn layers(app: &mut CadApp, ctx: &egui::Context, safe: egui::Rect) ->
     let mut show_all = false;
     let mut toggled: Option<&Row> = None;
     let mut action = None;
+    let mut previous = false;
+    let can_restore = app.session.try_doc().is_some_and(|d| !d.header.str("CADCRAFT_LAYERP", "").is_empty());
     let keep = widgets::sheet(
         ctx,
         "touch_layers",
@@ -45,6 +47,7 @@ pub(crate) fn layers(app: &mut CadApp, ctx: &egui::Context, safe: egui::Rect) ->
         "Layers",
         |ui| {
             show_all = widgets::chip(ui, "Show all").clicked();
+            if can_restore { previous = widgets::chip(ui, "Previous").clicked(); }
         },
         |ui| {
             let summary = t("{shown} of {total} shown").replace("{shown}", &shown.to_string()).replace("{total}", &rows.len().to_string());
@@ -77,12 +80,12 @@ pub(crate) fn layers(app: &mut CadApp, ctx: &egui::Context, safe: egui::Rect) ->
             });
         },
     );
+    if previous { run(app, "layerp", serde_json::json!({})); }
     if let Some((id, name)) = action {
         run(app, id, serde_json::json!({"name": name}));
     }
     if show_all {
-        run(app, "layon", serde_json::json!({}));
-        run(app, "laythw", serde_json::json!({}));
+        run(app, "layon", serde_json::json!({"thaw": true}));
     }
     if let Some(row) = toggled {
         let params = if row.visible { serde_json::json!({"name": row.name, "on": false}) } else { serde_json::json!({"name": row.name, "on": true, "frozen": false}) };

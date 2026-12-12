@@ -97,3 +97,23 @@ fn layer_cmdline_state_save_restore_rename_delete() {
     s.script("-LAYER A D St2 \n\n").unwrap();
     assert!(!s.doc().unwrap().layer_states.iter().any(|st| st.name == "St2"));
 }
+
+#[test]
+fn previous_layer_restores_the_visibility_and_current_layer_before_isolation() {
+    let mut s = Session::new();
+    s.execute("layer.new", &json!({"name":"Walls", "current":true})).unwrap();
+    s.execute("layer.new", &json!({"name":"Notes"})).unwrap();
+    s.execute("layer.set", &json!({"name":"Notes", "on":false, "frozen":true})).unwrap();
+    s.execute("layiso", &json!({"name":"notes"})).unwrap();
+    let d = s.doc().unwrap();
+    assert_eq!(d.header.str("CLAYER", ""), "Notes");
+    assert!(d.layer("Notes").unwrap().on && !d.layer("Notes").unwrap().frozen);
+    assert!(!d.layer("Walls").unwrap().on);
+    s.execute("layer.new", &json!({"name":"Later"})).unwrap();
+    s.execute("layerp", &json!({})).unwrap();
+    let d = s.doc().unwrap();
+    assert!(d.layer("Later").is_some());
+    assert_eq!(d.header.str("CLAYER", ""), "Walls");
+    assert!(!d.layer("Notes").unwrap().on && d.layer("Notes").unwrap().frozen);
+    assert!(d.layer("Walls").unwrap().on);
+}
