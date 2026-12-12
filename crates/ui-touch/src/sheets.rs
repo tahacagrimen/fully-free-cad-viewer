@@ -158,6 +158,15 @@ pub(crate) fn more(app: &mut CadApp, ctx: &egui::Context, safe: egui::Rect, coun
         |_| {},
         |ui| {
             egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
+                ui.horizontal(|ui| {
+                    let (undo, redo) = app.session.try_state().map(|s| (!s.undo.is_empty(), !s.redo.is_empty())).unwrap_or_default();
+                    for (enabled, label, command) in [(undo, "Undo", "u"), (redo, "Redo", "redo")] {
+                        if ui.add_enabled(enabled, egui::Button::new(t(label)).min_size(vec2(TARGET, TARGET))).clicked() {
+                            run(app, command, serde_json::json!({}));
+                            *counts = None;
+                        }
+                    }
+                });
                 toggle_grid = widgets::switch_row(ui, "Grid", grid);
                 toggle_white = widgets::switch_row(ui, "White background", white);
                 if widgets::chip(ui, "Count blocks").clicked() {
