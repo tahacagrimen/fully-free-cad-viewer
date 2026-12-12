@@ -67,3 +67,24 @@ pub(super) fn fit(chrome: [u8; 4]) {
         }
     });
 }
+
+/// The part of the drawing window covered by a docked software keyboard, in UIKit points.
+/// The system layout guide tracks the keyboard animation and ignores a floating iPad keyboard.
+pub(super) fn keyboard_overlap() -> f32 {
+    let Some(mtm) = MainThreadMarker::new() else { return 0.0 };
+    let Some(view) = active_scene(mtm).and_then(|s| s.keyWindow()).and_then(|w| w.rootViewController()).and_then(|c| c.viewIfLoaded()) else {
+        return 0.0;
+    };
+    let keyboard = view.keyboardLayoutGuide();
+    // With a hardware or hidden keyboard the guide must collapse to the view bottom.
+    // Its default bottom safe area is already excluded by fit().
+    if keyboard.usesBottomSafeArea() {
+        keyboard.setUsesBottomSafeArea(false);
+    }
+    let guide = keyboard.layoutFrame();
+    let bounds = view.bounds();
+    if guide.size.height <= 0.0 {
+        return 0.0;
+    }
+    (bounds.origin.y + bounds.size.height - guide.origin.y).clamp(0.0, guide.size.height) as f32
+}

@@ -46,6 +46,7 @@ struct Shell {
     cad: CadApp,
     touch: TouchUi,
     documents: Option<PathBuf>,
+    editing_text: bool,
 }
 
 impl Shell {
@@ -94,16 +95,22 @@ impl eframe::App for Shell {
         self.cad.close_path(ctx);
     }
     fn raw_input_hook(&mut self, ctx: &egui::Context, raw: &mut egui::RawInput) {
-        // The window sits inside the safe area (see `platform::fit_window`), so nothing in it is
-        // covered; egui-winit would otherwise inset the content a second time.
-        raw.safe_area_insets = Some(egui::SafeAreaInsets::default());
+        // The window already excludes the hardware insets. Reserve only the part still
+        // covered by the keyboard, keeping the canvas and its toolbar above it.
+        let mut insets = egui::SafeAreaInsets::default();
+        if self.editing_text {
+            insets.0.bottom = platform::keyboard_overlap() / ctx.zoom_factor();
+        }
+        raw.safe_area_insets = Some(insets);
         self.touch.raw_input_hook(raw);
         self.cad.raw_input_hook(ctx, raw);
         self.cad.before_input(ctx);
     }
     fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
         cadcraft_ui_egui::framework::before_ui(ui.ctx(), &*frame);
-        for action in self.touch.show(&mut self.cad, ui) {
+        let actions = self.touch.show(&mut self.cad, ui);
+        self.editing_text = ui.ctx().output(|o| o.ime.is_some());
+        for action in actions {
             match action {
                 Action::PickFiles => platform::pick_files(ui.ctx()),
                 Action::SavePreferences => {
@@ -191,7 +198,7 @@ fn run() -> eframe::Result {
             platform::fonts::restore();
             let documents = platform::documents_dir();
             let touch = TouchUi::new(Drawings::new(documents.clone(), platform::bundled_sample()));
-            Ok(Box::new(Shell { cad, touch, documents }))
+            Ok(Box::new(Shell { cad, touch, documents, editing_text: false }))
         }),
     )
 }

@@ -24,6 +24,14 @@ pub fn fit_window(chrome: egui::Color32) {
     let _ = chrome;
 }
 
+/// Bottom inset inside the safe-area window, in UIKit points.
+pub fn keyboard_overlap() -> f32 {
+    #[cfg(target_os = "ios")]
+    return ios_window::keyboard_overlap();
+    #[cfg(not(target_os = "ios"))]
+    0.0
+}
+
 /// The folder the home screen lists.
 pub fn documents_dir() -> Option<PathBuf> {
     let home = std::env::var_os("HOME")?;
