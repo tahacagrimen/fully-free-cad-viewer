@@ -164,6 +164,17 @@ pub(crate) fn glyph(c: char) -> Option<(f64, &'static str)> {
         '\u{00FC}' => (4.0, concat!("0g0d1c3c4d 4g4c", " 1h1i 3h3i")),
         '\u{00FD}' => (4.0, concat!("0g2c 4g1a0a", " 1h3i")),
         '\u{00FF}' => (4.0, concat!("0g2c 4g1a0a", " 1h1i 3h3i")),
+        // Turkish and French letters outside Latin-1. Reuse the stroke widths and
+        // baseline of their unaccented counterparts so note markers keep their spacing.
+        'Ğ' => (4.0, concat!("4h3i1i0h0d1c3c4d4f2f", " 0k1j3j4k")),
+        'ğ' => (4.0, concat!("4g4b3a1a0b 4f3g1g0f0d1c3c4d", " 0i1h3h4i")),
+        'İ' => (2.0, concat!("0i2i 1i1c 0c2c", " 1j1k")),
+        'ı' => (1.0, "0c0g"),
+        'Ş' => (4.0, concat!("4h3i1i0h0g1f3f4e4d3c1c0d", " 2c3b2a1a")),
+        'ş' => (4.0, concat!("4f3g1g0f1e3e4d3c1c0d", " 2c3b2a1a")),
+        'Œ' => (6.0, "3c1c0d0h1i3i3c6c 3i6i 3f5f"),
+        'œ' => (6.0, "3d2c1c0d0f1g2g3f3d4c5c6d 3e6e6f5g4g3f"),
+        'ẞ' => (5.0, "0c0h1i4i5h3f4f5e5d4c2c1d"),
         // The other Latin-1 letters, composed likewise: German ß and the Nordic Æ, Ð, Þ, æ, ð, þ.
         '\u{00C6}' => (6.0, "0c3i3c 1f3f 3i6i 3f5f 3c6c"),
         '\u{00D0}' => (5.0, "1c1i4i5h5d4c1c 0f3f"),
@@ -228,6 +239,19 @@ pub(crate) fn strokes(spec: &str) -> Vec<Vec<(f64, f64)>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn turkish_note_labels_keep_their_letter_bodies_and_distinct_diacritics() {
+        for (marked, base) in [('Ğ', 'G'), ('ğ', 'g'), ('İ', 'I'), ('i', 'ı'), ('Ş', 'S'), ('ş', 's')] {
+            let (width, spec) = glyph(marked).unwrap();
+            let (plain_width, plain) = glyph(base).unwrap();
+            let marked_paths = strokes(spec);
+            let plain_paths = strokes(plain);
+            assert_eq!(width, plain_width);
+            assert!(marked_paths.starts_with(&plain_paths));
+            assert!(marked_paths.len() > plain_paths.len());
+        }
+    }
 
     #[test]
     fn section_sign_has_two_loops_and_reaches_cap_height() {
