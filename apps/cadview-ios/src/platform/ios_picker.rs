@@ -85,7 +85,7 @@ pub fn show(ctx: &egui::Context) {
         log::warn!("the file picker can only be shown from the main thread");
         return;
     };
-    let types: Vec<Retained<UTType>> = ["dwg", "dxf"].iter().filter_map(|ext| UTType::typeWithFilenameExtension(&NSString::from_str(ext))).collect();
+    let types: Vec<Retained<UTType>> = ["dwg", "dxf", "shx"].iter().filter_map(|ext| UTType::typeWithFilenameExtension(&NSString::from_str(ext))).collect();
     if types.is_empty() {
         log::warn!("no content types for DWG or DXF");
         return;

@@ -56,7 +56,21 @@ impl Shell {
         if let Some(docs) = &self.documents {
             arrived.extend(platform::take_inbox(docs));
         }
-        for picked in platform::take_picked() {
+        let picked_files = platform::take_picked();
+        if !picked_files.is_empty() || !arrived.is_empty() {
+            self.touch.drawings.error = None;
+            self.touch.drawings.notice = None;
+        }
+        for picked in picked_files {
+            if platform::fonts::is_font(&picked) {
+                match platform::fonts::install(&picked) {
+                    Ok(name) => {
+                        self.touch.drawings.notice = Some(cadcraft_ui_egui::i18n::t("Installed font: {name}").replace("{name}", &name));
+                    }
+                    Err(e) => self.touch.drawings.error = Some(e),
+                }
+                continue;
+            }
             match &self.documents {
                 Some(docs) => match platform::import(&picked, docs, true) {
                     Ok(path) => arrived.push(path),
@@ -67,7 +81,6 @@ impl Shell {
         }
         if let Some(last) = arrived.last() {
             self.touch.drawings.refresh();
-            self.touch.drawings.error = None;
             self.cad.open_path(last);
         }
     }
@@ -175,6 +188,7 @@ fn run() -> eframe::Result {
             }
             // After the saved preferences, which may name panels the touch screens hide.
             TouchUi::prepare(&mut cad);
+            platform::fonts::restore();
             let documents = platform::documents_dir();
             let touch = TouchUi::new(Drawings::new(documents.clone(), platform::bundled_sample()));
             Ok(Box::new(Shell { cad, touch, documents }))

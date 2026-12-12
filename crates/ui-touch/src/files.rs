@@ -36,6 +36,7 @@ pub struct Drawings {
     pub sample: Option<PathBuf>,
     /// The last error to show (a file that would not open, a failed import).
     pub error: Option<String>,
+    pub notice: Option<String>,
     entries: Vec<Entry>,
     order: Order,
     manage: bool,
@@ -171,6 +172,10 @@ pub(crate) fn home(touch: &mut TouchUi, app: &mut CadApp, ctx: &egui::Context, s
         });
         let body = egui::Rect::from_min_max(egui::pos2(safe.min.x + 16.0, header.max.y), egui::pos2(safe.max.x - 16.0, safe.max.y));
         ui.scope_builder(egui::UiBuilder::new().max_rect(body), |ui| {
+            if let Some(note) = &touch.drawings.notice {
+                let label = ui.label(note);
+                ctx.accesskit_node_builder(label.id, |n| n.set_live(egui::accesskit::Live::Polite));
+            }
             if let Some(error) = &touch.drawings.error {
                 ui.add_space(10.0);
                 egui::Frame::NONE.fill(tokens.warn.gamma_multiply(0.25)).corner_radius(10.0).inner_margin(10).show(ui, |ui| {
@@ -272,7 +277,7 @@ fn empty(ui: &mut egui::Ui, touch: &mut TouchUi, tokens: &Tokens) {
         ui.add_space(10.0);
         ui.label(egui::RichText::new(t("No drawings yet")).size(19.0).strong().color(tokens.text));
         ui.add_space(4.0);
-        ui.label(egui::RichText::new(t("Open a DWG or DXF file from Files, or share one to this app from Mail or another app.")).size(14.0).color(tokens.text_dim));
+        ui.label(egui::RichText::new(t("Open a DWG or DXF drawing from Files. You can also choose its SHX fonts.")).size(14.0).color(tokens.text_dim));
         ui.add_space(16.0);
         if widgets::primary(ui, "Open from Files…").clicked() {
             touch.actions.push(Action::PickFiles);

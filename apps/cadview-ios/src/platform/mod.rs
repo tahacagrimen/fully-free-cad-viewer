@@ -8,6 +8,8 @@
 
 use std::path::{Path, PathBuf};
 
+pub(crate) mod fonts;
+
 #[cfg(target_os = "ios")]
 mod ios_picker;
 #[cfg(target_os = "ios")]
