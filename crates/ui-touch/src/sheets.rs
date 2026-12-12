@@ -12,6 +12,7 @@ use crate::{TARGET, run, widgets};
 struct Row {
     name: String,
     visible: bool,
+    current: bool,
     color: egui::Color32,
 }
 
@@ -19,6 +20,7 @@ struct Row {
 /// turns it off, or back on (thawing it if it was frozen). Returns false when it should close.
 pub(crate) fn layers(app: &mut CadApp, ctx: &egui::Context, safe: egui::Rect) -> bool {
     let tokens = Tokens::get();
+    let current = app.session.try_doc().map(|d| d.header.str("CLAYER", "0")).unwrap_or_default();
     let rows: Vec<Row> = app
         .session
         .doc()
@@ -27,7 +29,7 @@ pub(crate) fn layers(app: &mut CadApp, ctx: &egui::Context, safe: egui::Rect) ->
                 .iter()
                 .map(|l| {
                     let rgb = l.color.resolve(cadcraft_color::Color::Index(7), cadcraft_color::Color::Index(7));
-                    Row { name: l.name.clone(), visible: l.on && !l.frozen, color: egui::Color32::from_rgb(rgb.0, rgb.1, rgb.2) }
+                    Row { current: l.name.eq_ignore_ascii_case(&current), name: l.name.clone(), visible: l.on && !l.frozen, color: egui::Color32::from_rgb(rgb.0, rgb.1, rgb.2) }
                 })
                 .collect()
         })
@@ -35,6 +37,7 @@ pub(crate) fn layers(app: &mut CadApp, ctx: &egui::Context, safe: egui::Rect) ->
     let shown = rows.iter().filter(|r| r.visible).count();
     let mut show_all = false;
     let mut toggled: Option<&Row> = None;
+    let mut action = None;
     let keep = widgets::sheet(
         ctx,
         "touch_layers",
@@ -58,10 +61,25 @@ pub(crate) fn layers(app: &mut CadApp, ctx: &egui::Context, safe: egui::Rect) ->
                     if response.clicked() {
                         toggled = Some(row);
                     }
+                    ui.push_id(&row.name, |ui| {
+                        ui.horizontal_wrapped(|ui| {
+                            if widgets::chip(ui, "Show only").clicked() {
+                                action = Some(("layiso", &row.name));
+                            }
+                            if row.current {
+                                ui.label(t("Current layer"));
+                            } else if widgets::chip(ui, "Make current").clicked() {
+                                action = Some(("layer.current", &row.name));
+                            }
+                        });
+                    });
                 }
             });
         },
     );
+    if let Some((id, name)) = action {
+        run(app, id, serde_json::json!({"name": name}));
+    }
     if show_all {
         run(app, "layon", serde_json::json!({}));
         run(app, "laythw", serde_json::json!({}));

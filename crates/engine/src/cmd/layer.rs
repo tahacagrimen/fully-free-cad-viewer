@@ -39,7 +39,7 @@ pub fn specs() -> Vec<CommandSpec> {
             .menu(&["Format", "Layer Tools", "Change to Current Layer"])
             .params("{handles?}")
             .interactive(|_| Ok(Box::new(SelectRun::new("laycur", "LAYCUR")))),
-        CommandSpec::new("layiso", "Isolate Layer", run_layiso).menu(&["Format", "Layer Tools", "Isolate Layer"]).params("{handles?}"),
+        CommandSpec::new("layiso", "Isolate Layer", run_layiso).menu(&["Format", "Layer Tools", "Isolate Layer"]).params("{handles? | name?: layer to show and make current}"),
         CommandSpec::new("layuniso", "Unisolate Layer", run_layuniso).menu(&["Format", "Layer Tools", "Unisolate Layer"]),
         CommandSpec::new("layfrz", "Freeze Layer", |s, p| set_obj_layers(s, p, |l| l.frozen = true))
             .menu(&["Format", "Layer Tools", "Freeze Layer"])
@@ -360,7 +360,12 @@ fn run_laycur(s: &mut Session, p: &Value) -> Result<Value> {
 }
 
 fn run_layiso(s: &mut Session, p: &Value) -> Result<Value> {
-    let keep = obj_layers(s, p)?;
+    let named = str_param(p, "name");
+    let keep = if let Some(name) = named {
+        vec![s.doc()?.layer(name).ok_or_else(|| bad("layiso", format!("no layer `{name}`")))?.name.clone()]
+    } else {
+        obj_layers(s, p)?
+    };
     if keep.is_empty() {
         return Err(bad("layiso", "select objects on the layers to isolate"));
     }
@@ -370,6 +375,9 @@ fn run_layiso(s: &mut Session, p: &Value) -> Result<Value> {
     for l in &mut d.layers {
         if !keep.iter().any(|k| k.eq_ignore_ascii_case(&l.name)) {
             l.on = false;
+        } else if named.is_some() {
+            l.on = true;
+            l.frozen = false;
         }
     }
     if let Some(k) = keep.first() {
