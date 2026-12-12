@@ -17,6 +17,7 @@ mod circle;
 mod ellipse;
 mod line_pline;
 mod markup;
+mod media;
 mod point;
 mod polygon;
 mod solid;
@@ -40,6 +41,9 @@ pub(crate) use text::{justify, justify_prompt};
 /// machine each command starts.
 pub fn specs() -> Vec<CommandSpec> {
     vec![
+        CommandSpec::new("markup.attach", "Attach Media Note", media::add).params("{at, format: jpg|png|m4a, data: base64, label?, height?}"),
+        CommandSpec::new("markup.media.list", "List Media Notes", media::list).params("{}").noundo(),
+        CommandSpec::new("markup.media", "Read Media Note", media::get).params("{handle}").noundo(),
         CommandSpec::new("markup", "Drawing Markup", markup::run)
             .params("{kind: text|leader|line|arrow|rectangle|ellipse|freehand|cloud, points: [[x,y],...], text?, height?}"),
         CommandSpec::new("line", "Line", run_line)

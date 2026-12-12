@@ -1228,3 +1228,26 @@
 	Missing drawing name.	Zeichnungsname fehlt.
 	This SHX contains shapes instead of a text font.	Die SHX-Datei enthält Formen. Wählen Sie eine Schriftdatei.
 	Too many drawings with the same name.	Zu viele gleichnamige Zeichnungen.
+	Tap the drawing to place the note.	Zum Platzieren der Notiz auf die Zeichnung tippen.
+	Voice note	Sprachnotiz
+	Photo	Foto
+	Note attached.	Notiz angehängt.
+	Finish recording	Aufnahme beenden
+	Attach photo	Foto anhängen
+	Record voice note	Sprachnotiz aufnehmen
+	Recording…	Aufnahme läuft…
+	Media notes	Mediennotizen
+	Requires the main thread.	Hauptthread erforderlich.
+	Unknown attachment type.	Unbekannter Anhangstyp.
+	Could not preview the note.	Vorschau der Notiz nicht verfügbar.
+	A recording is already active.	Eine Aufnahme läuft bereits.
+	After allowing microphone access, tap Record voice note again.	Tippen Sie nach der Mikrofonfreigabe erneut auf Sprachnotiz aufnehmen.
+	Allow microphone access in Settings to record a note.	Erlauben Sie den Mikrofonzugriff in den Einstellungen.
+	Recording is unavailable.	Aufnahme nicht verfügbar.
+	Could not start recording.	Aufnahme konnte nicht gestartet werden.
+	No recording is active.	Keine Aufnahme aktiv.
+	Choose a file up to 8 MiB.	Wählen Sie eine Datei mit maximal 8 MiB.
+	Drawing Markup	Zeichnungsmarkierung
+	Attach Media Note	Mediennotiz anhängen
+	List Media Notes	Mediennotizen auflisten
+	Read Media Note	Mediennotiz öffnen

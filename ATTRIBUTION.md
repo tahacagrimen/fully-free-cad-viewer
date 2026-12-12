@@ -20,6 +20,7 @@ Generated-in-code assets are original and have no file to list:
   names, our own dash/spacing values);
 - the colour index palette, generated from its structure (`crates/color/src/lib.rs`);
 - the sample drawings (`crates/engine/src/sample.rs`);
+- the synthetic photo and audio headers in `crates/engine/tests/export_version_real.rs`, original test data under MIT OR Apache-2.0;
 - the synthetic SHX glyph in `apps/cadview-ios/src/platform/fonts.rs`, compiled from an original stroke in the font-import test under MIT OR Apache-2.0;
 - the synthetic two-hexagon hatch logo (`crates/io/tests/it/hatch_loop_flags.rs`, `logo`):
   original contributor geometry, generated in code from invented points, under MIT OR Apache-2.0.
@@ -31,6 +32,7 @@ Generated-in-code assets are original and have no file to list:
 | Asset | Author | Source | Licence | Notes |
 |---|---|---|---|---|
 | Mobile additions to `crates/ui-egui/src/i18n/{tr,de,it,es,fr}.tsv` | CAD Free View contributors | Original translations of the English touch interface, added to the bundled CADCraft catalogues | MIT OR Apache-2.0 | iOS interface and language picker |
+| `apps/cadview-ios/ios/*.lproj/InfoPlist.strings` | CAD Free View contributors | Original microphone purpose text and translations | MIT OR Apache-2.0 | iOS permission prompt |
 | `apps/cadview-ios/ios/AppIcon.png` | CAD Free View contributors | Original geometry drawn for the iOS viewer | MIT OR Apache-2.0 | Layered drafting planes and a dimension line. |
 | `crates/ui-egui/src/i18n/zh_shared.tsv` | @V1dalTheAbidal | [craft-i18n #444](https://github.com/storytold/craft-i18n/pull/444), [pinned Simplified Chinese CADCraft catalog](https://github.com/storytold/craft-i18n/blob/9fa32aecf2759cd61bb216a958df68da619798f3/locales/zh-hans/cadcraft.tsv#L201) | MIT OR Apache-2.0 | Exact generated one-row projection for offline builds; AI-assisted, not native-speaker reviewed. |
 | `vendor/wgpu-hal/` | wgpu developers; Metal language probe by CADCraft contributors | [wgpu-hal 30.0.1](https://crates.io/crates/wgpu-hal/30.0.1) ([gfx-rs/wgpu 40f4a34e](https://github.com/gfx-rs/wgpu/tree/40f4a34ebaf56f9a046231f54125ad046239d3f3/wgpu-hal)), same patch as [storytold/craft-anything vendor/wgpu-hal](https://github.com/storytold/craft-anything/tree/6c7d1f07f9f33643714bd203e1e004f04481f28e/vendor/wgpu-hal) | MIT OR Apache-2.0 | Graphics dependency, patched in `src/metal/adapter.rs` only (#1631); see `vendor/wgpu-hal/CADCRAFT.md`. |

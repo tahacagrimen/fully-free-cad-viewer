@@ -22,6 +22,7 @@ mod files;
 mod gestures;
 mod language;
 mod measure;
+mod media;
 mod output;
 mod save;
 mod search;
@@ -45,6 +46,13 @@ const TARGET: f32 = 44.0;
 pub enum Action {
     /// Show the system file picker so the user can import drawings.
     PickFiles,
+    PickPhoto,
+    RecordVoice,
+    FinishRecording,
+    PreviewMedia {
+        format: String,
+        data: Vec<u8>,
+    },
     Share(std::path::PathBuf),
     Print(std::path::PathBuf),
     /// A preference changed: write the preferences now (the app may be ended at any time, and
@@ -67,6 +75,7 @@ enum Tool {
     /// Takes taps on the drawing.
     Measure,
     Markup,
+    Media,
     Edit,
     /// The search bar.
     Find,
@@ -79,6 +88,7 @@ pub struct TouchUi {
     measure: measure::Measure,
     search: search::Search,
     drafting: drafting::Drafting,
+    media: media::Media,
     bookmarks: bookmarks::Bookmarks,
     counts: Option<Result<serde_json::Value, String>>,
     save: save::Save,
@@ -99,6 +109,7 @@ impl TouchUi {
             measure: measure::Measure::default(),
             search: search::Search::default(),
             drafting: drafting::Drafting::default(),
+            media: media::Media::default(),
             bookmarks: bookmarks::Bookmarks::default(),
             counts: None,
             save: save::Save::default(),
@@ -108,6 +119,19 @@ impl TouchUi {
             drawings,
             actions: Vec::new(),
         }
+    }
+
+    pub fn media_result(&mut self, result: Result<(String, Vec<u8>), String>) {
+        if self.tool == Some(Tool::Media) {
+            self.media.receive(result);
+        }
+    }
+    pub fn recording_started(&mut self) {
+        self.media.recording = true;
+        self.media.message = cadcraft_ui_egui::i18n::t("Recording…").into();
+    }
+    pub fn capturing_voice(&self) -> bool {
+        self.tool == Some(Tool::Media) && self.media.recording
     }
 
     pub fn presentation_error(&mut self, message: String) {
@@ -224,6 +248,18 @@ impl TouchUi {
                     if egui::Popup::is_any_open(&ctx) {
                         over_canvas.extend(app.canvas.rect);
                     }
+                    if !keep {
+                        self.tool = None;
+                    }
+                }
+                Some(Tool::Media) => {
+                    for tap in taps {
+                        if let Some(xf) = app.canvas.xf {
+                            self.media.tap(app, xf.to_world(tap.at));
+                        }
+                    }
+                    let (rect, keep) = self.media.show(app, &ctx, &mut self.actions);
+                    over_canvas.extend(rect);
                     if !keep {
                         self.tool = None;
                     }
@@ -349,6 +385,10 @@ impl TouchUi {
         self.tool = on.then_some(tool);
         if matches!(tool, Tool::Edit | Tool::Markup) {
             self.drafting.start(tool == Tool::Edit);
+        }
+        if self.tool == Some(Tool::Media) {
+            self.media = media::Media::default();
+            self.media.refresh(app);
         }
         if self.tool == Some(Tool::Find) {
             self.search.open();

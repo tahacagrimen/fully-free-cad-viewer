@@ -42,11 +42,11 @@ impl Report {
             if let Some(i) = remove {
                 self.entries.remove(i);
             }
-            if self.name.is_empty() && !ui.memory(|m| m.has_focus(ui.id().with("report_name"))) {
+            if self.name.is_empty() && !ui.memory(|m| m.has_focus(ui.scope_id().with("report_name"))) {
                 self.name = t("Measurements").into();
             }
             let label = ui.label(t("Report name"));
-            ui.add(egui::TextEdit::singleline(&mut self.name).id(ui.id().with("report_name"))).labelled_by(label.id);
+            ui.add(egui::TextEdit::singleline(&mut self.name).id(ui.scope_id().with("report_name"))).labelled_by(label.id);
             ui.horizontal_wrapped(|ui| {
                 for ext in ["csv", "pdf"] {
                     if widgets::chip(ui, if ext == "csv" { "Export CSV" } else { "Export PDF" }).clicked() {

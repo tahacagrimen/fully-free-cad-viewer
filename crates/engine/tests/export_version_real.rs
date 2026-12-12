@@ -139,3 +139,34 @@ fn annotations_round_trip_on_their_own_layer_and_each_undoes_in_one_step() {
         assert_eq!(drawing.model.iter().filter(|e| e.common.layer == "Walls").count(), 1);
     }
 }
+
+#[test]
+fn media_payload_survives_dwg_and_dxf_and_undo_removes_the_note() {
+    install();
+    cadcraft_io::dwg_worker::allow_in_process();
+    let mut s = Session::new();
+    let dir = TempDir::new("media-notes");
+    // Enough deterministic sample bytes to cross multiple XRECORD groups.
+    let mut bytes = b"\x89PNG\r\n\x1a\n".to_vec();
+    bytes.extend((0..150_000).map(|n| (n % 251) as u8));
+    let data = cadcraft_engine::cmd::file::base64_encode(&bytes);
+    s.execute("markup.attach", &json!({"at":[1,2],"format":"png","label":"Site photo","data":data})).unwrap();
+    s.undo().unwrap();
+    assert!(s.execute("markup.media.list", &json!({})).unwrap().as_array().unwrap().is_empty());
+    s.redo().unwrap();
+    let audio = b"\0\0\0\x18ftypM4A \0\0\0\0M4A isom";
+    let encoded = cadcraft_engine::cmd::file::base64_encode(audio);
+    s.execute("markup.attach", &json!({"at":[3,4],"format":"m4a","data":encoded})).unwrap();
+    for ext in ["dxf", "dwg"] {
+        let path = dir.path_str(&format!("site.{ext}"));
+        s.execute("saveas", &json!({"path":path})).unwrap();
+        s.execute("open", &json!({"path":path})).unwrap();
+        let list = s.execute("markup.media.list", &json!({})).unwrap();
+        assert_eq!(list.as_array().unwrap().len(), 2);
+        for (label, expected) in [("Site photo", bytes.as_slice()), ("Voice note", audio.as_slice())] {
+            let item = list.as_array().unwrap().iter().find(|v| v["label"] == label).unwrap();
+            let note = s.execute("markup.media", &json!({"handle":item["handle"]})).unwrap();
+            assert!(base64_decode(note["data"].as_str().unwrap()).unwrap() == expected, "{ext} {label}");
+        }
+    }
+}

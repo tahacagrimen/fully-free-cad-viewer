@@ -195,6 +195,9 @@ pub(crate) fn more(
                     if widgets::chip(ui, "Markup").clicked() {
                         *tool = Some(crate::Tool::Markup);
                     }
+                    if widgets::chip(ui, "Media notes").clicked() {
+                        *tool = Some(crate::Tool::Media);
+                    }
                     if widgets::chip(ui, "Edit objects").clicked() {
                         *tool = Some(crate::Tool::Edit);
                     }

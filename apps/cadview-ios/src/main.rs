@@ -69,6 +69,14 @@ impl Shell {
             }
         }
         for picked in picked_files {
+            if let Some(ext) =
+                picked.extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase).filter(|e| matches!(e.as_str(), "jpg" | "jpeg" | "png"))
+            {
+                let format = if ext == "jpeg" { "jpg".into() } else { ext };
+                let result = platform::read_media(&picked).map(|bytes| (format, bytes));
+                self.touch.media_result(result);
+                continue;
+            }
             if platform::fonts::is_font(&picked) {
                 match platform::fonts::install(&picked) {
                     Ok(name) => {
@@ -96,7 +104,17 @@ impl Shell {
 impl eframe::App for Shell {
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         platform::fit_window(cadcraft_ui_egui::theme::Tokens::get().chrome);
-        cadcraft_ui_egui::i18n::with_language(self.cad.language(), || self.take_arrivals());
+        cadcraft_ui_egui::i18n::with_language(self.cad.language(), || {
+            self.take_arrivals();
+            let active = self.touch.capturing_voice();
+            // Stop as soon as the app loses focus. Keep the note for placement
+            // after the user returns to the drawing.
+            if active && !ctx.input(|i| i.focused) {
+                self.touch.media_result(platform::finish_recording().map(|bytes| ("m4a".into(), bytes)));
+            } else if let Some(note) = platform::poll_recording(active) {
+                self.touch.media_result(note.map(|bytes| ("m4a".into(), bytes)));
+            }
+        });
         self.cad.guarded_logic(ctx);
         self.cad.close_path(ctx);
     }
@@ -116,27 +134,40 @@ impl eframe::App for Shell {
         cadcraft_ui_egui::framework::before_ui(ui.ctx(), &*frame);
         let actions = self.touch.show(&mut self.cad, ui);
         self.editing_text = ui.ctx().output(|o| o.ime.is_some());
-        for action in actions {
-            match action {
-                Action::Share(path) => {
-                    if let Err(e) = platform::present_file(&path, false) {
-                        self.touch.presentation_error(e);
+        cadcraft_ui_egui::i18n::with_language(self.cad.language(), || {
+            for action in actions {
+                match action {
+                    Action::PickPhoto => platform::pick_photo(ui.ctx()),
+                    Action::RecordVoice => match platform::start_recording(ui.ctx()) {
+                        Ok(()) => self.touch.recording_started(),
+                        Err(e) => self.touch.media_result(Err(e)),
+                    },
+                    Action::FinishRecording => self.touch.media_result(platform::finish_recording().map(|b| ("m4a".into(), b))),
+                    Action::PreviewMedia { format, data } => {
+                        if let Err(e) = platform::preview_media(&format, &data) {
+                            self.touch.media_result(Err(e));
+                        }
                     }
-                }
-                Action::Print(path) => {
-                    if let Err(e) = platform::present_file(&path, true) {
-                        self.touch.presentation_error(e);
+                    Action::Share(path) => {
+                        if let Err(e) = platform::present_file(&path, false) {
+                            self.touch.presentation_error(e);
+                        }
                     }
-                }
-                Action::PickFiles => platform::pick_files(ui.ctx()),
-                Action::SavePreferences => {
-                    if let Some(storage) = frame.storage_mut() {
-                        eframe::App::save(self, storage);
-                        storage.flush();
+                    Action::Print(path) => {
+                        if let Err(e) = platform::present_file(&path, true) {
+                            self.touch.presentation_error(e);
+                        }
+                    }
+                    Action::PickFiles => platform::pick_files(ui.ctx()),
+                    Action::SavePreferences => {
+                        if let Some(storage) = frame.storage_mut() {
+                            eframe::App::save(self, storage);
+                            storage.flush();
+                        }
                     }
                 }
             }
-        }
+        });
     }
     /// Preferences (drawing-area colours, interface settings) survive restarts. iOS may end the
     /// app at any time once it is in the background, so they are written often, not only on exit.

@@ -2397,3 +2397,26 @@ menu	View	Görünüm
 	Missing drawing name.	Çizim adı eksik.
 	This SHX contains shapes instead of a text font.	Bu SHX bir şekil dosyası. Bir metin yazı tipi seçin.
 	Too many drawings with the same name.	Aynı adda çok fazla çizim var.
+	Tap the drawing to place the note.	Notu yerleştirmek için çizime dokunun.
+	Voice note	Sesli not
+	Photo	Fotoğraf
+	Note attached.	Not eklendi.
+	Finish recording	Kaydı bitir
+	Attach photo	Fotoğraf ekle
+	Record voice note	Sesli not kaydet
+	Recording…	Kaydediliyor…
+	Media notes	Fotoğraf ve sesli notlar
+	Requires the main thread.	Ana iş parçacığı gerekli.
+	Unknown attachment type.	Bilinmeyen ek türü.
+	Could not preview the note.	Not önizlenemedi.
+	A recording is already active.	Bir kayıt zaten sürüyor.
+	After allowing microphone access, tap Record voice note again.	Mikrofon izni verdikten sonra Sesli not kaydet düğmesine tekrar dokunun.
+	Allow microphone access in Settings to record a note.	Sesli not için Ayarlar’dan mikrofona erişim izni verin.
+	Recording is unavailable.	Kayıt yapılamıyor.
+	Could not start recording.	Kayıt başlatılamadı.
+	No recording is active.	Etkin kayıt yok.
+	Choose a file up to 8 MiB.	En fazla 8 MiB boyutunda bir dosya seçin.
+	Drawing Markup	Çizim işaretleme
+	Attach Media Note	Fotoğraf veya sesli not ekle
+	List Media Notes	Fotoğraf ve sesli notları listele
+	Read Media Note	Fotoğrafı veya sesli notu aç

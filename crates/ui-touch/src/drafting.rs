@@ -148,7 +148,8 @@ impl Drafting {
             self.first = Some((point, None));
             return Ok(false);
         };
-        app.run("markup", json!({"kind":self.tool,"points":points,"text":self.text})).map(|_| true)
+        let height = app.canvas.xf.map(|xf| 14.0 / xf.scale);
+        app.run("markup", json!({"kind":self.tool,"points":points,"text":self.text,"height":height})).map(|_| true)
     }
 
     fn edit(&mut self, app: &mut CadApp, point: Vec2, reach: f64) -> Result<bool, String> {
@@ -182,5 +183,40 @@ impl Drafting {
             _ => return Err(t("Choose an editing tool.").into()),
         };
         app.run(self.tool, params).map(|_| true)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use cadcraft_engine::Session;
+    use cadcraft_ui_egui::Services;
+    #[test]
+    fn touch_picks_edit_the_selected_geometry_and_undo_restores_it() {
+        for (tool, edge, object, first, second) in [
+            ("trim", [[5, -5], [5, 5]], [[0, 0], [10, 0]], [5, -4], [8, 0]),
+            ("extend", [[8, -5], [8, 5]], [[0, 0], [5, 0]], [8, -4], [5, 0]),
+            ("offset", [[0, 0], [10, 0]], [[25, 25], [30, 30]], [3, 0], [4, 2]),
+            ("fillet", [[0, 0], [10, 0]], [[0, 0], [0, 10]], [8, 0], [0, 8]),
+            ("chamfer", [[0, 0], [10, 0]], [[0, 0], [0, 10]], [8, 0], [0, 8]),
+        ] {
+            let mut app = CadApp::new(Session::new(), Services::default());
+            for points in [edge, object] {
+                app.run("line", json!({"points":points})).unwrap();
+            }
+            let previous = app.session.state().unwrap().doc.clone();
+            let mut drafting = Drafting { tool, distance: "1".into(), ..Default::default() };
+            let point = |p: [i32; 2]| Vec2::new(p[0] as f64, p[1] as f64);
+            assert!(drafting.edit(&mut app, Vec2::new(1000.0, 1000.0), 0.1).is_err());
+            assert!(!drafting.edit(&mut app, point(first), 0.1).unwrap());
+            assert!(drafting.edit(&mut app, point(second), 0.1).unwrap_or_else(|e| panic!("{tool}: {e}")));
+            let current = app.session.doc().unwrap();
+            let changed =
+                current.model.len() != previous.model.len() || current.model.iter().zip(previous.model.iter()).any(|(a, b)| a.kind != b.kind);
+            assert!(changed, "{tool} left the original geometry intact");
+            app.session.undo().unwrap();
+            assert_eq!(app.session.doc().unwrap().model.len(), previous.model.len());
+            assert!(app.session.doc().unwrap().model.iter().zip(previous.model.iter()).all(|(a, b)| a.kind == b.kind));
+        }
     }
 }

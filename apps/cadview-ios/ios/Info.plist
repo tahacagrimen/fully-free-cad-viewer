@@ -36,6 +36,8 @@
 		<integer>1</integer>
 		<integer>2</integer>
 	</array>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Record a voice note to attach to your drawing.</string>
 	<key>UILaunchScreen</key>
 	<dict/>
 	<key>UIRequiresFullScreen</key>

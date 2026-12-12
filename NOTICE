@@ -9,6 +9,9 @@ docs/brand/LICENSE-brand.txt.
 
 Third-party material
 
+The iOS voice recorder uses the unmodified block2 0.6.2 (MIT) and objc2-avf-audio
+0.3.2 (Zlib OR Apache-2.0 OR MIT) bindings from https://github.com/madsmtm/objc2.
+
 Software dependencies are listed in Cargo.lock. One is under a weak-copyleft licence: the acadrust
 crate (DWG reading and writing) 0.6.9 is licensed under the Mozilla Public License 2.0
 and is used as a separate library via craft-dwg. Its source is available at

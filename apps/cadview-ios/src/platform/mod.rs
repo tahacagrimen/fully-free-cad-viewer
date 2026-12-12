@@ -159,3 +159,35 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 }
+
+pub fn read_media(path: &Path) -> Result<Vec<u8>, String> {
+    use std::io::Read;
+    const LIMIT: u64 = 8 * 1024 * 1024;
+    let file = std::fs::File::open(path).map_err(|e| e.to_string())?;
+    let mut data = Vec::new();
+    file.take(LIMIT + 1).read_to_end(&mut data).map_err(|e| e.to_string())?;
+    if data.len() as u64 > LIMIT {
+        return Err(cadcraft_ui_egui::i18n::t("Choose a file up to 8 MiB.").into());
+    }
+    Ok(data)
+}
+#[cfg(target_os = "ios")]
+pub(crate) use ios_picker::{finish_recording, pick_photo, poll_recording, preview_media, start_recording};
+#[cfg(not(target_os = "ios"))]
+pub(crate) use media_host::*;
+#[cfg(not(target_os = "ios"))]
+mod media_host {
+    pub(crate) fn pick_photo(_: &egui::Context) {}
+    pub(crate) fn start_recording(_: &egui::Context) -> Result<(), String> {
+        Err("Recording requires iOS.".into())
+    }
+    pub(crate) fn finish_recording() -> Result<Vec<u8>, String> {
+        Err("Recording requires iOS.".into())
+    }
+    pub(crate) fn poll_recording(_: bool) -> Option<Result<Vec<u8>, String>> {
+        None
+    }
+    pub(crate) fn preview_media(_: &str, _: &[u8]) -> Result<(), String> {
+        Err("Preview requires iOS.".into())
+    }
+}
