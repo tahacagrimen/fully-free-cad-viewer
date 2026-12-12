@@ -8,7 +8,10 @@ const LAYER: &str = "Markup";
 pub(super) fn run(s: &mut Session, p: &Value) -> Result<Value> {
     let kind = str_param(p, "kind").unwrap_or("");
     let points = points_param(p, "points").ok_or_else(|| bad("markup", "points are required"))?;
-    let (command, args) = match (kind, points.as_slice()) {
+    let text = str_param(p, "text").unwrap_or("").trim();
+    let (command, mut args) = match (kind, points.as_slice()) {
+        ("text", [at]) if !text.is_empty() => ("text", json!({"at":at,"text":text})),
+        ("leader", [a, b]) if a != b && !text.is_empty() => ("leader", json!({"points":[a,b],"text":text})),
         ("line", [a, b]) if a != b => ("line", json!({"points":[a,b]})),
         ("arrow", [tail, tip]) if tail != tip => ("leader", json!({"points":[tip,tail]})),
         ("rectangle" | "ellipse", [a, b]) if a.x != b.x && a.y != b.y => {
@@ -24,6 +27,11 @@ pub(super) fn run(s: &mut Session, p: &Value) -> Result<Value> {
         }
         _ => return Err(bad("markup", "provide the annotation text and distinct points required by this tool")),
     };
+    if command == "text"
+        && let Some(height) = p.get("height")
+    {
+        args["height"] = height.clone();
+    }
     let before = s.state()?.doc.clone();
     if before.layer(LAYER).is_some_and(|l| l.locked || !l.on || l.frozen) {
         return Err(bad("markup", "show, thaw and unlock the Markup layer before adding annotations"));

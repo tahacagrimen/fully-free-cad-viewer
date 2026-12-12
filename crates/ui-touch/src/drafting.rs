@@ -11,10 +11,12 @@ use crate::widgets;
 pub(crate) struct Drafting {
     tool: &'static str,
     first: Option<(Vec2, Option<String>)>,
+    text: String,
     message: String,
 }
 
-const MARKUP: &[(&str, &str)] = &[("line", "Line"), ("arrow", "Arrow"), ("rectangle", "Rectangle"), ("ellipse", "Ellipse")];
+const MARKUP: &[(&str, &str)] =
+    &[("line", "Line"), ("arrow", "Arrow"), ("rectangle", "Rectangle"), ("ellipse", "Ellipse"), ("text", "Text"), ("leader", "Leader")];
 impl Drafting {
     pub(crate) fn start(&mut self) {
         *self = Self { tool: "line", ..Default::default() };
@@ -22,6 +24,9 @@ impl Drafting {
 
     fn hint(&self) -> &'static str {
         match (self.tool, self.first.is_some()) {
+            ("text", _) => "Enter a note and tap its position.",
+            ("leader", false) => "Enter a note and tap the arrow tip.",
+            ("leader", true) => "Tap the note position.",
             (_, false) => "Tap the first point.",
             (_, true) => "Tap the second point.",
         }
@@ -59,6 +64,10 @@ impl Drafting {
                             keep = false;
                         }
                     });
+                    if matches!(self.tool, "text" | "leader") {
+                        let label = ui.label(t("Note"));
+                        ui.text_edit_singleline(&mut self.text).labelled_by(label.id);
+                    }
                     ui.label(t(self.hint()));
                     if !self.message.is_empty() {
                         let r = ui.label(&self.message);
@@ -88,12 +97,17 @@ impl Drafting {
     }
 
     fn mark(&mut self, app: &mut CadApp, point: Vec2) -> Result<bool, String> {
-        let points = if let Some((first, _)) = self.first {
+        if matches!(self.tool, "text" | "leader") && self.text.trim().is_empty() {
+            return Err(t("Enter a note first.").into());
+        }
+        let points = if self.tool == "text" {
+            vec![point]
+        } else if let Some((first, _)) = self.first {
             vec![first, point]
         } else {
             self.first = Some((point, None));
             return Ok(false);
         };
-        app.run("markup", json!({"kind":self.tool,"points":points})).map(|_| true)
+        app.run("markup", json!({"kind":self.tool,"points":points,"text":self.text})).map(|_| true)
     }
 }
