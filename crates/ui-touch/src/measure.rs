@@ -7,6 +7,7 @@
 //! quadrant) within a finger's reach, using the drawing's own snap code. The numbers come from the
 //! inquiry commands (`dist`, `area`, `id`), so automation measures the same way.
 
+mod report;
 mod scale;
 
 use cadcraft_engine::geom::Vec2;
@@ -76,6 +77,7 @@ struct Pick {
 pub(crate) struct Measure {
     mode: Mode,
     scale: scale::Scale,
+    report: report::Report,
     picks: Vec<Pick>,
     reading: Option<Reading>,
     error: Option<String>,
@@ -167,7 +169,7 @@ impl Measure {
 
     /// Draw the picks, the aim point and magnifier while aiming, and the card with the modes and
     /// the result at the top of the canvas. Returns the card's rect (touches there are its own).
-    pub(crate) fn show(&mut self, app: &mut CadApp, ctx: &egui::Context, aim: Option<egui::Pos2>) -> Option<Rect> {
+    pub(crate) fn show(&mut self, app: &mut CadApp, ctx: &egui::Context, aim: Option<egui::Pos2>, dir: Option<&std::path::Path>) -> Option<Rect> {
         let tokens = Tokens::get();
         let (Some(xf), Some(canvas)) = (app.canvas.xf, app.canvas.rect) else { return None };
         let painter = ctx.layer_painter(egui::LayerId::new(egui::Order::Foreground, egui::Id::unique("touch_measure_marks"))).with_clip_rect(canvas);
@@ -186,7 +188,7 @@ impl Measure {
             painter.circle_filled(*p, 5.0, ink);
             painter.circle_stroke(*p, 9.0, Stroke::new(1.5, ink));
         }
-        let card = self.card(app, ctx, canvas, &tokens);
+        let card = self.card(app, ctx, canvas, &tokens, dir);
         if let Some(finger) = aim {
             let at = aim_point(finger);
             let preview = snapped(app, &xf, at);
@@ -208,7 +210,7 @@ impl Measure {
     }
 
     /// The card at the top of the canvas: the mode switch, Undo and Clear, and the result.
-    fn card(&mut self, app: &mut CadApp, ctx: &egui::Context, canvas: Rect, tokens: &Tokens) -> Rect {
+    fn card(&mut self, app: &mut CadApp, ctx: &egui::Context, canvas: Rect, tokens: &Tokens, dir: Option<&std::path::Path>) -> Rect {
         let (title, detail) = self.texts(app);
         let width = canvas.width() - 24.0;
         let mut switch_to = None;
@@ -243,6 +245,7 @@ impl Measure {
                         ui.label(egui::RichText::new(detail).size(13.0).color(tokens.text_dim));
                         let precision = app.session.try_doc().map(|d| d.header.i64("LUPREC", 4).clamp(0, 8) as usize).unwrap_or(4);
                         self.scale.show(ui, self.reading.as_ref(), precision);
+                        self.report.show(ui, self.reading.as_ref(), dir, self.scale.factor.unwrap_or(1.0), self.scale.precision.unwrap_or(precision));
                     });
             });
         if let Some(mode) = switch_to {

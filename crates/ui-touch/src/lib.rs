@@ -21,6 +21,7 @@ mod drafting;
 mod files;
 mod gestures;
 mod measure;
+mod output;
 mod save;
 mod search;
 mod sheets;
@@ -196,7 +197,7 @@ impl TouchUi {
                     for tap in taps {
                         self.measure.tap(app, tap);
                     }
-                    over_canvas.extend(self.measure.show(app, &ctx, self.gestures.aim()));
+                    over_canvas.extend(self.measure.show(app, &ctx, self.gestures.aim(), self.drawings.dir.as_deref()));
                     // A still finger turns into aiming after a moment, with no input to wake a frame.
                     if self.gestures.waiting_to_aim() {
                         ctx.request_repaint_after(std::time::Duration::from_millis(50));
