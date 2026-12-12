@@ -34,7 +34,7 @@ cadcraft-io = { workspace = true }
 egui = { workspace = true }
 log = { workspace = true }
 serde_json = { workspace = true }
-eframe = { workspace = true, features = ["wgpu", "persistence"] }
+eframe = { workspace = true, features = ["wgpu", "persistence", "accesskit"] }
 
 # UIKit: the system document picker. All three are already in Cargo.lock through winit.
 [target.'cfg(target_os = "ios")'.dependencies]
