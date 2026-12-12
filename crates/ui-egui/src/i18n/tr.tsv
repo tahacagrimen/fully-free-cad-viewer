@@ -2445,3 +2445,56 @@ menu	View	Görünüm
 	Open a drawing or 3D model from Files. You can also choose SHX fonts.	Dosyalar’dan bir çizim veya 3B model açın. SHX yazı tiplerini de seçebilirsiniz.
 	The 3D model could not be opened.	3B model açılamadı.
 	OBJ: no faces	OBJ dosyasında yüzey yok.
+	Add an SHX font…	SHX yazı tipi ekle…
+	After allowing microphone access, tap Voice note again.	Mikrofon erişimine izin verdikten sonra Sesli not'a yeniden dokunun.
+	All changes are saved	Tüm değişiklikler kaydedildi
+	Appearance	Görünüm
+	As DXF or DWG, in another version	DXF veya DWG olarak, başka bir sürümde
+	Attach a note, then tap where it belongs.	Bir not ekleyin, sonra ait olduğu yere dokunun.
+	Automatic	Otomatik
+	Block count	Blok sayımı
+	Bookmark deleted.	Yer imi silindi.
+	CAD Free View is free, has no ads or accounts, and keeps your drawings on this device.	CAD Free View ücretsizdir; reklam ve hesap içermez, çizimlerinizi bu cihazda tutar.
+	Cloud	Bulut
+	Date	Tarih
+	Delete bookmark {name}	{name} yer imini sil
+	Dismiss	Kapat
+	Drawing background	Çizim arka planı
+	Drawings that use this font will show their text with it.	Bu yazı tipini kullanan çizimlerin metinleri onunla gösterilir.
+	Duplicate	Çoğalt
+	Edited	Düzenlendi
+	Fewer	Azalt
+	Fonts	Yazı tipleri
+	Keep	Sakla
+	Keep your changes?	Değişiklikler saklansın mı?
+	Kept measurements	Saklanan ölçümler
+	Locked	Kilitli
+	Measure a distance you know first, then enter its length here.	Önce bildiğiniz bir uzaklığı ölçün, sonra uzunluğunu buraya girin.
+	Measure something and tap Keep to collect the results here.	Bir ölçüm yapıp Sakla'ya dokunun; sonuçlar burada toplanır.
+	Measured: {length}. Enter how long it really is.	Ölçülen: {length}. Gerçek uzunluğunu girin.
+	No drawings match your search.	Aramanızla eşleşen çizim yok.
+	No layers match your search.	Aramanızla eşleşen katman yok.
+	On this device	Bu cihazda
+	Options for {name}	{name} seçenekleri
+	PDF, PNG or JPG for sharing and printing	Paylaşım ve baskı için PDF, PNG, JPG
+	Paper	Kâğıt
+	Photos and voice notes	Fotoğraflar ve sesli notlar
+	Remove last point	Son noktayı kaldır
+	Remove measurement {n}	{n}. ölçümü kaldır
+	Replace the file with your changes	Dosyayı değişikliklerinizle güncelle
+	Save a copy with your changes first	Önce değişikliklerinizle bir kopya kaydedin
+	Save and close	Kaydet ve kapat
+	Save and share	Kaydet ve paylaş
+	Save your changes, then send the drawing	Değişiklikleri kaydet, sonra çizimi gönder
+	Search drawings	Çizimlerde ara
+	Search layers	Katmanlarda ara
+	Send the drawing to another app or person	Çizimi başka bir uygulamaya veya kişiye gönder
+	Share with changes	Değişikliklerle paylaş
+	Show layer {name}	{name} katmanını göster
+	This drawing has changes that are not saved.	Bu çizimde kaydedilmemiş değişiklikler var.
+	Today	Bugün
+	Views	Görünümler
+	Yesterday	Dün
+	{name} will be removed from this device.	{name} bu cihazdan kaldırılacak.
+	{n} of {total}	{n} / {total}
+	{year}-{month}-{day}	{day}.{month}.{year}

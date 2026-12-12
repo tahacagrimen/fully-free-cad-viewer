@@ -1,6 +1,6 @@
 //! The system document picker (UIDocumentPickerViewController).
 //!
-//! The only module of the app that allows unsafe code (see the crate's Cargo.toml): declaring an
+//! One of the two modules of the app that allow unsafe code (see the crate's Cargo.toml): declaring an
 //! Objective-C class for the picker's delegate takes `unsafe impl` and `#[unsafe(method)]`, where
 //! we promise that the Rust signatures match UIKit's. Everything else here uses objc2's safe API.
 #![allow(unsafe_code)]
@@ -13,7 +13,10 @@ use objc2::rc::Retained;
 use objc2::runtime::{AnyObject, ProtocolObject};
 use objc2::{MainThreadMarker, MainThreadOnly, define_class, msg_send};
 use objc2_foundation::{NSArray, NSDictionary, NSObject, NSObjectProtocol, NSString, NSURL};
-use objc2_ui_kit::{UIApplication, UIApplicationDelegate, UIDocumentPickerDelegate, UIDocumentPickerViewController, UIViewController, UIWindowScene};
+use objc2_ui_kit::{
+    UIApplication, UIApplicationDelegate, UIDocumentPickerDelegate, UIDocumentPickerViewController, UIImage, UIImagePickerController,
+    UIImagePickerControllerDelegate, UIImagePickerControllerInfoKey, UINavigationControllerDelegate, UIViewController, UIWindowScene,
+};
 use objc2_uniform_type_identifiers::UTType;
 
 /// Paths the delegate received, waiting for the app's next frame.
@@ -66,6 +69,31 @@ define_class!(
         #[unsafe(method(documentPickerWasCancelled:))]
         fn cancelled(&self, _controller: &UIDocumentPickerViewController) {
             log::info!("file picker cancelled");
+        }
+    }
+
+    // SAFETY: every method of the protocol is optional.
+    unsafe impl UINavigationControllerDelegate for PickerDelegate {}
+
+    // SAFETY: the selector and argument types match UIImagePickerControllerDelegate: the picker
+    // and a dictionary of its info keys.
+    unsafe impl UIImagePickerControllerDelegate for PickerDelegate {
+        #[unsafe(method(imagePickerController:didFinishPickingMediaWithInfo:))]
+        fn did_pick_photo(&self, picker: &UIImagePickerController, info: &NSDictionary<UIImagePickerControllerInfoKey, AnyObject>) {
+            // SAFETY: UIKit defines this key for the life of the process.
+            let key = unsafe { objc2_ui_kit::UIImagePickerControllerOriginalImage };
+            match info.objectForKey(key).and_then(|image| image.downcast::<UIImage>().ok()).and_then(|image| photo_file(&image)) {
+                Some(path) => {
+                    if let Ok(mut picked) = PICKED.lock() {
+                        picked.push(path);
+                    }
+                }
+                None => log::warn!("the chosen photo could not be read"),
+            }
+            picker.dismissViewControllerAnimated_completion(true, None);
+            if let Some(ctx) = REPAINT.get() {
+                ctx.request_repaint();
+            }
         }
     }
 );
@@ -128,31 +156,52 @@ fn presenter(mtm: MainThreadMarker) -> Option<Retained<UIViewController>> {
 /// Show the picker for drawings and SHX font files. Picked files are copied for the app ("asCopy"), so no
 /// security-scoped access is needed to read them.
 pub fn show(ctx: &egui::Context) {
-    pick(ctx, &["dwg", "dxf", "shx", "stl", "obj", "ifc", "step", "stp"], true);
-}
-pub(crate) fn pick_photo(ctx: &egui::Context) {
-    pick(ctx, &["jpg", "png"], false);
-}
-fn pick(ctx: &egui::Context, extensions: &[&str], multiple: bool) {
+    const EXTENSIONS: [&str; 8] = ["dwg", "dxf", "shx", "stl", "obj", "ifc", "step", "stp"];
     let _ = REPAINT.set(ctx.clone());
     let Some(mtm) = MainThreadMarker::new() else {
         log::warn!("the file picker can only be shown from the main thread");
         return;
     };
-    let types: Vec<Retained<UTType>> = extensions.iter().filter_map(|ext| UTType::typeWithFilenameExtension(&NSString::from_str(ext))).collect();
+    let types: Vec<Retained<UTType>> = EXTENSIONS.iter().filter_map(|ext| UTType::typeWithFilenameExtension(&NSString::from_str(ext))).collect();
     if types.is_empty() {
         log::warn!("no content types for DWG or DXF");
         return;
     }
     let types = NSArray::from_retained_slice(&types);
     let picker = UIDocumentPickerViewController::initForOpeningContentTypes_asCopy(UIDocumentPickerViewController::alloc(mtm), &types, true);
-    picker.setAllowsMultipleSelection(multiple);
+    picker.setAllowsMultipleSelection(true);
     let delegate = DELEGATE.with(|d| d.borrow_mut().get_or_insert_with(|| PickerDelegate::new(mtm)).clone());
     picker.setDelegate(Some(ProtocolObject::from_ref(&*delegate)));
+    super::ios_window::dress(&picker);
     match presenter(mtm) {
         Some(presenter) => presenter.presentViewController_animated_completion(&picker, true, None),
         None => log::warn!("no window to show the file picker from"),
     }
+}
+/// Show the photo library. The chosen photo arrives as a JPEG through [`take`]. The picker runs
+/// outside the app, which sees only that photo and needs no permission for the library.
+pub(crate) fn pick_photo(ctx: &egui::Context) {
+    let Some(mtm) = MainThreadMarker::new() else { return };
+    let _ = REPAINT.set(ctx.clone());
+    // Its source is the library unless another one is set.
+    let picker = UIImagePickerController::new(mtm);
+    let delegate = DELEGATE.with(|d| d.borrow_mut().get_or_insert_with(|| PickerDelegate::new(mtm)).clone());
+    // SAFETY: the object implements both delegate protocols, and DELEGATE outlives the picker.
+    unsafe { picker.setDelegate(Some(&delegate)) };
+    super::ios_window::dress(&picker);
+    match presenter(mtm) {
+        Some(presenter) => presenter.presentViewController_animated_completion(&picker, true, None),
+        None => log::warn!("no window to show the photo library from"),
+    }
+}
+
+/// The photo as a JPEG in the temporary folder, compressed enough to fit in a drawing.
+fn photo_file(image: &UIImage) -> Option<PathBuf> {
+    const MOST: usize = 6 * 1024 * 1024;
+    let data = [0.85, 0.5, 0.2].iter().filter_map(|quality| image.jpeg_representation(*quality)).find(|data| data.len() <= MOST)?;
+    let path = std::env::temp_dir().join("photo.jpg");
+    std::fs::write(&path, data.to_vec()).ok()?;
+    Some(path)
 }
 
 /// Files picked since the last call.
@@ -209,6 +258,7 @@ pub(super) fn present_file(path: &std::path::Path, print: bool) -> Result<(), St
             popover.setSourceView(Some(&view));
             popover.setSourceRect(anchor);
         }
+        super::ios_window::dress(&panel);
         controller.presentViewController_animated_completion(&panel, true, None);
     }
     Ok(())
@@ -282,7 +332,7 @@ pub(crate) fn start_recording(ctx: &egui::Context) -> Result<(), String> {
             unsafe {
                 AVAudioApplication::requestRecordPermissionWithCompletionHandler(&block);
             }
-            return Err(t("After allowing microphone access, tap Record voice note again.").into());
+            return Err(t("After allowing microphone access, tap Voice note again.").into());
         }
         return Err(t("Allow microphone access in Settings to record a note.").into());
     }

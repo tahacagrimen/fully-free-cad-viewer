@@ -121,6 +121,9 @@ pub struct UiState {
     /// The "+ | Top | 2D Wireframe" label in the corner of each viewport (AutoCAD's VPCONTROLS).
     /// A touch front end with its own view controls turns it off.
     pub show_viewport_controls: bool,
+    /// The X and Y axis lines through the UCS origin and the UCS icon. A touch front end shows them
+    /// with the grid only.
+    pub show_axes: bool,
     /// The strip hidden Tool Sets leave on the left edge (a way back to them). A touch front end
     /// that never shows Tool Sets turns it off.
     pub show_toolsets_strip: bool,
@@ -227,6 +230,7 @@ impl Default for UiState {
             show_command_line: true,
             show_viewcube: true,
             show_viewport_controls: true,
+            show_axes: true,
             show_toolsets_strip: true,
             show_layer_list: false,
             system_cursor: false,

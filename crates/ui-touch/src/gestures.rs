@@ -8,7 +8,10 @@
 //! A canvas press released where it started, with one finger, is also reported as a tap
 //! ([`Gestures::take_taps`]) for tools that pick points, such as the measure tool.
 //!
-//! When the tool in use aims (`aiming` allowed), holding the finger still for a moment starts
+//! While a tool takes taps ([`Use::Pick`]) the press reaches the canvas only once the finger moves
+//! past the slop: two quick picks must not turn into the double tap that fits the drawing.
+//!
+//! When the tool in use aims ([`Use::Aim`]), holding the finger still for a moment starts
 //! aiming instead: the view stops following the finger, which now moves an aim point shown above
 //! it ([`Gestures::aim`]), and lifting the finger picks that point (also a tap, flagged as aimed).
 
@@ -16,6 +19,19 @@
 const SLOP: f32 = 10.0;
 /// How long (seconds) a still finger is held before aiming starts.
 const HOLD: f64 = 0.35;
+
+/// What a finger on the canvas does besides panning.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Use {
+    /// Nothing: the canvas belongs to a sheet or the home screen.
+    Off,
+    /// Look around only.
+    View,
+    /// Taps pick points or objects.
+    Pick,
+    /// As `Pick`, and a held finger aims.
+    Aim,
+}
 
 /// A point picked on the canvas, in screen points.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -35,6 +51,10 @@ pub(crate) struct Gestures {
     over: Vec<egui::Rect>,
     /// The press now down started on the canvas and is being handed over as the middle button.
     panning: bool,
+    /// That press, while it is kept back because it may still be a pick ([`Use::Pick`]).
+    held: Option<egui::Event>,
+    /// The canvas has been given that press, so it needs the release too.
+    sent: bool,
     /// Where that press started, while it can still be a tap.
     tap_from: Option<egui::Pos2>,
     /// When that press started (input time, seconds).
@@ -117,67 +137,86 @@ impl Gestures {
         });
     }
 
-    /// Rewrite this frame's events. `enabled` is false while a sheet covers part of the canvas;
-    /// `aim` says whether a held finger may start aiming (a point-picking tool is in use).
-    pub(crate) fn rewrite(&mut self, raw: &mut egui::RawInput, enabled: bool, aim: bool) {
+    /// Rewrite this frame's events for what the canvas is used for.
+    pub(crate) fn rewrite(&mut self, raw: &mut egui::RawInput, how: Use) {
         let now = raw.time.unwrap_or(self.pressed_at);
-        if aim && self.aiming.is_none() && self.tap_from.is_some() && now - self.pressed_at >= HOLD {
+        let mut events = std::mem::take(&mut raw.events);
+        if how == Use::Aim && self.aiming.is_none() && self.tap_from.is_some() && now - self.pressed_at >= HOLD {
             self.aiming = self.tap_from.take();
+            self.held = None;
             // The canvas would keep drawing its crosshair where the finger first pressed.
-            raw.events.push(egui::Event::PointerGone);
+            events.push(egui::Event::PointerGone);
         }
-        let mut keep = Vec::with_capacity(raw.events.len());
-        for event in &mut raw.events {
-            let mut kept = true;
+        for event in events {
             match event {
-                egui::Event::Touch { phase, .. } => match phase {
-                    egui::TouchPhase::Start => {
-                        self.fingers += 1;
-                        // A second finger makes a pinch, not a tap.
-                        if self.fingers > 1 {
-                            self.tap_from = None;
-                        }
-                    }
-                    egui::TouchPhase::End | egui::TouchPhase::Cancel => self.fingers = self.fingers.saturating_sub(1),
-                    egui::TouchPhase::Move => {}
-                },
+                egui::Event::Touch { phase, .. } => self.count_fingers(phase),
                 egui::Event::PointerMoved(pos) => {
                     if let Some(at) = &mut self.aiming {
                         // Aiming: the finger moves the aim point, not the view.
-                        *at = *pos;
-                        kept = false;
-                    } else if self.tap_from.is_some_and(|from| from.distance(*pos) > SLOP) {
+                        *at = pos;
+                        continue;
+                    }
+                    if self.tap_from.is_none_or(|from| from.distance(pos) > SLOP) {
+                        // A drag or a pinch: the canvas takes over from where the finger pressed.
                         self.tap_from = None;
+                        self.sent |= self.held.is_some();
+                        raw.events.extend(self.held.take());
+                    }
+                    if self.held.is_some() {
+                        continue;
                     }
                 }
-                egui::Event::PointerButton { pos, button: button @ egui::PointerButton::Primary, pressed, .. } => {
-                    if *pressed {
-                        self.panning = enabled && self.canvas.is_some_and(|r| r.contains(*pos)) && !self.over.iter().any(|r| r.contains(*pos));
-                        self.tap_from = (self.panning && self.fingers <= 1).then_some(*pos);
-                        self.pressed_at = now;
-                        self.aiming = None;
-                    }
+                egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed: true, modifiers } => {
+                    let free = self.canvas.is_some_and(|r| r.contains(pos)) && !self.over.iter().any(|r| r.contains(pos));
+                    self.panning = how != Use::Off && free;
+                    self.tap_from = (self.panning && self.fingers <= 1).then_some(pos);
+                    self.pressed_at = now;
+                    self.aiming = None;
+                    self.held = None;
                     if self.panning {
-                        *button = egui::PointerButton::Middle;
-                    }
-                    if !*pressed {
-                        if let Some(at) = self.aiming.take() {
-                            self.taps.push(Tap { at, aimed: true });
-                        } else if let Some(from) = self.tap_from.take()
-                            && self.panning
-                            && from.distance(*pos) <= SLOP
-                        {
-                            self.taps.push(Tap { at: from, aimed: false });
+                        let press = egui::Event::PointerButton { pos, button: egui::PointerButton::Middle, pressed: true, modifiers };
+                        self.sent = how == Use::View || self.tap_from.is_none();
+                        if self.sent {
+                            raw.events.push(press);
+                        } else {
+                            self.held = Some(press);
                         }
-                        self.panning = false;
+                        continue;
                     }
+                }
+                egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed: false, modifiers } if self.panning => {
+                    self.panning = false;
+                    if let Some(at) = self.aiming.take() {
+                        self.taps.push(Tap { at, aimed: true });
+                    } else if let Some(from) = self.tap_from.take()
+                        && from.distance(pos) <= SLOP
+                    {
+                        self.taps.push(Tap { at: from, aimed: false });
+                    }
+                    self.held = None;
+                    if std::mem::take(&mut self.sent) {
+                        raw.events.push(egui::Event::PointerButton { pos, button: egui::PointerButton::Middle, pressed: false, modifiers });
+                    }
+                    continue;
                 }
                 _ => {}
             }
-            keep.push(kept);
+            raw.events.push(event);
         }
-        let mut flags = keep.into_iter();
-        raw.events.retain(|_| flags.next().unwrap_or(true));
+    }
+
+    fn count_fingers(&mut self, phase: egui::TouchPhase) {
+        match phase {
+            egui::TouchPhase::Start => {
+                self.fingers += 1;
+                // A second finger makes a pinch, not a tap.
+                if self.fingers > 1 {
+                    self.tap_from = None;
+                }
+            }
+            egui::TouchPhase::End | egui::TouchPhase::Cancel => self.fingers = self.fingers.saturating_sub(1),
+            egui::TouchPhase::Move => {}
+        }
     }
 
     /// Whether a still press may still turn into aiming: the host keeps frames coming until then.
@@ -224,7 +263,7 @@ mod tests {
             events: vec![press(on_canvas, true), press(on_canvas, false), press(on_bar, true), press(on_bar, false)],
             ..Default::default()
         };
-        g.rewrite(&mut raw, true, false);
+        g.rewrite(&mut raw, Use::View);
         use egui::PointerButton::{Middle, Primary};
         assert_eq!(buttons(&raw), vec![Middle, Middle, Primary, Primary]);
     }
@@ -235,7 +274,7 @@ mod tests {
         g.set_canvas(egui::Rect::from_min_max(egui::pos2(0.0, 50.0), egui::pos2(400.0, 800.0)));
         let mut raw =
             egui::RawInput { events: vec![press(egui::pos2(10.0, 60.0), true), press(egui::pos2(10.0, 10.0), false)], ..Default::default() };
-        g.rewrite(&mut raw, true, false);
+        g.rewrite(&mut raw, Use::View);
         assert_eq!(buttons(&raw), vec![egui::PointerButton::Middle; 2]);
     }
 
@@ -247,10 +286,10 @@ mod tests {
         let far = egui::pos2(160.0, 100.0);
         let touch = |phase| egui::Event::Touch { device_id: egui::TouchDeviceId(0), id: egui::TouchId(1), phase, pos: at, force: None };
         let mut raw = egui::RawInput { events: vec![press(at, true), press(at, false)], ..Default::default() };
-        g.rewrite(&mut raw, true, false);
+        g.rewrite(&mut raw, Use::View);
         assert_eq!(g.take_taps(), vec![Tap { at, aimed: false }]);
         let mut raw = egui::RawInput { events: vec![press(at, true), egui::Event::PointerMoved(far), press(far, false)], ..Default::default() };
-        g.rewrite(&mut raw, true, false);
+        g.rewrite(&mut raw, Use::View);
         assert!(g.take_taps().is_empty(), "a drag pans");
         let events = vec![
             touch(egui::TouchPhase::Start),
@@ -261,7 +300,7 @@ mod tests {
             touch(egui::TouchPhase::End),
         ];
         let mut raw = egui::RawInput { events, ..Default::default() };
-        g.rewrite(&mut raw, true, false);
+        g.rewrite(&mut raw, Use::View);
         assert!(g.take_taps().is_empty(), "two fingers pinch");
     }
 
@@ -272,15 +311,15 @@ mod tests {
         let at = egui::pos2(100.0, 300.0);
         let to = egui::pos2(180.0, 260.0);
         let mut raw = egui::RawInput { time: Some(1.0), events: vec![press(at, true)], ..Default::default() };
-        g.rewrite(&mut raw, true, true);
+        g.rewrite(&mut raw, Use::Aim);
         assert!(g.aim().is_none() && g.waiting_to_aim());
         let mut raw = egui::RawInput { time: Some(1.0 + HOLD + 0.05), events: vec![egui::Event::PointerMoved(to)], ..Default::default() };
-        g.rewrite(&mut raw, true, true);
+        g.rewrite(&mut raw, Use::Aim);
         assert_eq!(g.aim(), Some(to), "the aim follows the finger");
         assert!(!raw.events.iter().any(|e| matches!(e, egui::Event::PointerMoved(_))), "the view doesn't pan while aiming");
         assert!(raw.events.contains(&egui::Event::PointerGone), "the canvas crosshair goes away while aiming");
         let mut raw = egui::RawInput { time: Some(2.0), events: vec![press(to, false)], ..Default::default() };
-        g.rewrite(&mut raw, true, true);
+        g.rewrite(&mut raw, Use::Aim);
         assert_eq!(g.take_taps(), vec![Tap { at: to, aimed: true }]);
         assert!(g.aim().is_none());
     }
@@ -290,7 +329,24 @@ mod tests {
         let mut g = Gestures::default();
         g.set_canvas(egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(400.0, 800.0)));
         let mut raw = egui::RawInput { events: vec![press(egui::pos2(200.0, 400.0), true)], ..Default::default() };
-        g.rewrite(&mut raw, false, false);
+        g.rewrite(&mut raw, Use::Off);
         assert_eq!(buttons(&raw), vec![egui::PointerButton::Primary]);
+    }
+
+    #[test]
+    fn quick_picks_never_reach_the_canvas_as_a_double_tap_but_a_drag_still_pans() {
+        let mut g = Gestures::default();
+        g.set_canvas(egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(400.0, 800.0)));
+        let at = egui::pos2(100.0, 300.0);
+        let mut raw = egui::RawInput { events: vec![press(at, true), press(at, false), press(at, true), press(at, false)], ..Default::default() };
+        g.rewrite(&mut raw, Use::Pick);
+        assert!(buttons(&raw).is_empty(), "the canvas sees no click");
+        assert_eq!(g.take_taps().len(), 2);
+        let to = egui::pos2(160.0, 300.0);
+        let mut raw = egui::RawInput { events: vec![press(at, true), egui::Event::PointerMoved(to), press(to, false)], ..Default::default() };
+        g.rewrite(&mut raw, Use::Pick);
+        assert_eq!(buttons(&raw), vec![egui::PointerButton::Middle; 2], "the drag pans from where it started");
+        assert!(matches!(raw.events[0], egui::Event::PointerButton { pos, .. } if pos == at));
+        assert!(g.take_taps().is_empty());
     }
 }

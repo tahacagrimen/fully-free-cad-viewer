@@ -13,9 +13,11 @@ workspace = true
 cadcraft-color = { workspace = true }
 cadcraft-doc = { workspace = true }
 cadcraft-engine = { workspace = true }
+cadcraft-render = { workspace = true }
 cadcraft-ui-egui = { workspace = true }
 chrono = { workspace = true, features = ["clock"] }
 egui = { workspace = true }
 serde_json = { workspace = true }
 log = { workspace = true }
 tempfile = "3.27"
+tiny-skia = { workspace = true }

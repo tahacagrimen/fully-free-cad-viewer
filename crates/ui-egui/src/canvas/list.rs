@@ -71,6 +71,11 @@ pub(super) fn font_generation() -> u64 {
     cadcraft_fonts::ttf::generation().wrapping_add(cadcraft_fonts::shx::generation() << 32)
 }
 
+/// Device pixels per point that curves are made smooth for: one, except on a dense touch screen.
+pub(super) fn device_pixels(ctx: &egui::Context) -> f64 {
+    if crate::gpu::dense_screen() { f64::from(ctx.pixels_per_point()).max(1.0) } else { 1.0 }
+}
+
 pub(super) fn ensure_list(app: &mut CadApp, xf: &Xf, views: &[(Bounds2, f64)], ctx: &egui::Context) {
     let px = 1.0 / xf.scale;
     let fonts = font_generation();
@@ -139,7 +144,7 @@ pub(super) fn ensure_list(app: &mut CadApp, xf: &Xf, views: &[(Bounds2, f64)], c
     app.canvas.job = None;
     let t0 = crate::now_ms();
     let opts = cadcraft_render::Options {
-        tolerance: 2f64.powi(band(px)) * 0.5,
+        tolerance: 2f64.powi(band(px)) * 0.5 / device_pixels(ctx),
         // Two pixels at the band's finest zoom: the list serves every zoom in the band, so its
         // level of detail must hold at the finest one.
         min_dash: 2f64.powi(lod_band) * 2.0,

@@ -1,11 +1,12 @@
 //! The read-only 3D viewport. Import runs off the UI thread. The depth-tested image is
-//! regenerated when the camera or size changes, and reused between touch events.
+//! regenerated when the camera or size changes, and reused between touch events: a small one while
+//! the model moves, and one as fine as the screen once it stays still.
 mod read;
 #[cfg(test)]
 mod tests;
 
 use cadcraft_ui_egui::{i18n::t, theme::Tokens};
-use cadcraft_ui_touch::{ModelAction, model_controls};
+use cadcraft_ui_touch::{ModelAction, model_controls, model_failed, model_loading, model_note};
 use craft_raster3d::{Camera, Projection};
 use read::Model;
 use std::path::{Path, PathBuf};
@@ -13,6 +14,11 @@ use std::sync::mpsc::{Receiver, TryRecvError};
 
 const HOME_YAW: f64 = -0.65;
 const HOME_PITCH: f64 = 0.45;
+/// Longest side of the image while the model moves, and at most once it stays still, in pixels.
+const MOVING: f32 = 760.0;
+const STILL: f32 = 2600.0;
+/// How long (seconds) the model stays still before the fine image is made.
+const SETTLE: f64 = 0.15;
 
 pub(super) struct Viewer {
     pub path: PathBuf,
@@ -20,7 +26,9 @@ pub(super) struct Viewer {
     model: Option<Model>,
     error: Option<String>,
     texture: Option<egui::TextureHandle>,
-    size: [u32; 2],
+    rect: egui::Vec2,
+    /// When the view last changed, until the fine image of it is made.
+    moved: Option<f64>,
     yaw: f64,
     pitch: f64,
     zoom: f64,
@@ -43,7 +51,8 @@ impl Viewer {
             model: None,
             error: spawn.err().map(|e| e.to_string()),
             texture: None,
-            size: [0, 0],
+            rect: egui::Vec2::ZERO,
+            moved: None,
             yaw: HOME_YAW,
             pitch: HOME_PITCH,
             zoom: 1.0,
@@ -68,44 +77,33 @@ impl Viewer {
                 Err(TryRecvError::Empty) => {}
             }
         }
-        let action = model_controls(ui, &self.path.file_name().unwrap_or_default().to_string_lossy());
-        let mut changed = self.first_frame || action.is_some();
+        let ctx = ui.ctx().clone();
+        let full = ctx.viewport_rect();
+        ui.set_clip_rect(full);
+        ui.painter().rect_filled(full, 0.0, Tokens::get().chrome_dark);
+        let title = self.path.file_name().unwrap_or_default().to_string_lossy().into_owned();
+        if let Some(error) = &self.error {
+            model_failed(&ctx, error);
+            return !matches!(model_controls(&ctx, &title, false), Some(ModelAction::Back));
+        }
+        if self.model.is_none() {
+            model_loading(&ctx);
+            return !matches!(model_controls(&ctx, &title, false), Some(ModelAction::Back));
+        }
+        let response = ui.interact(full, ui.scope_id().with("model"), egui::Sense::click_and_drag());
+        response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Image, true, t("3D model")));
+        let action = model_controls(&ctx, &title, true);
+        let mut changed = std::mem::take(&mut self.first_frame) || action.is_some();
         match action {
             Some(ModelAction::Back) => return false,
-            Some(ModelAction::Fit) => {
-                self.yaw = HOME_YAW;
-                self.pitch = HOME_PITCH;
-                self.zoom = 1.0;
-            }
             Some(ModelAction::Zoom(factor)) => self.zoom = (self.zoom * factor).clamp(0.1, 12.0),
+            Some(ModelAction::Fit) => self.home(),
+            None if response.double_clicked() => {
+                self.home();
+                changed = true;
+            }
             None => {}
         }
-        let tokens = Tokens::get();
-        ui.painter().rect_filled(ui.available_rect_before_wrap(), 0.0, tokens.chrome_dark);
-        if let Some(error) = &self.error {
-            egui::Frame::NONE.fill(tokens.panel).inner_margin(12).show(ui, |ui| {
-                let label = ui.strong(t("The 3D model could not be opened."));
-                ui.ctx().accesskit_node_builder(label.id, |node| node.set_live(egui::accesskit::Live::Polite));
-                egui::ScrollArea::vertical().show(ui, |ui| {
-                    ui.label(t(error));
-                });
-            });
-            return true;
-        }
-        let Some(model) = &mut self.model else {
-            ui.spinner();
-            ui.label(t("Opening model…"));
-            return true;
-        };
-        if self.first_frame {
-            changed = true;
-            self.first_frame = false;
-        }
-        for note in &model.notes {
-            ui.label(t(note));
-        }
-        let (rect, response) = ui.allocate_exact_size(ui.available_size().max(egui::vec2(1.0, 1.0)), egui::Sense::drag());
-        response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Image, true, t("3D model")));
         if response.dragged() {
             let d = ui.input(|i| i.pointer.delta());
             self.yaw -= f64::from(d.x) * 0.012;
@@ -126,10 +124,17 @@ impl Viewer {
             self.zoom = (self.zoom * f64::from(pinch)).clamp(0.1, 12.0);
             changed = true;
         }
-        let resolution = (760.0 / rect.width().max(rect.height())).min(1.0);
-        let size = [(rect.width() * resolution).max(1.0) as u32, (rect.height() * resolution).max(1.0) as u32];
-        if changed || self.size != size || self.texture.is_none() {
-            self.size = size;
+        let rect = full;
+        let Some(model) = &mut self.model else { return true };
+        let now = ui.input(|i| i.time);
+        changed |= self.rect != rect.size() || self.texture.is_none();
+        let settled = !changed && self.moved.is_some_and(|at| now - at >= SETTLE);
+        if changed || settled {
+            self.rect = rect.size();
+            let most = if settled { STILL } else { MOVING };
+            let resolution = (most / rect.width().max(rect.height())).min(ctx.pixels_per_point());
+            let size = [(rect.width() * resolution).max(1.0) as u32, (rect.height() * resolution).max(1.0) as u32];
+            self.moved = (!settled).then_some(now);
             match render(model, size, self.yaw, self.pitch, self.zoom) {
                 Ok(image) => match &mut self.texture {
                     Some(tex) => tex.set(image, egui::TextureOptions::LINEAR),
@@ -141,10 +146,19 @@ impl Viewer {
                 }
             }
         }
+        if let Some(at) = self.moved {
+            ctx.request_repaint_after_secs((SETTLE - (now - at)).max(0.0) as f32 + 0.01);
+        }
         if let Some(texture) = &self.texture {
             ui.painter().image(texture.id(), rect, egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)), egui::Color32::WHITE);
         }
+        model_note(&ctx, &model.notes);
         true
+    }
+
+    /// The view the model is first shown in.
+    fn home(&mut self) {
+        (self.yaw, self.pitch, self.zoom) = (HOME_YAW, HOME_PITCH, 1.0);
     }
 }
 fn render(model: &mut Model, [width, height]: [u32; 2], yaw: f64, pitch: f64, zoom: f64) -> Result<egui::ColorImage, String> {

@@ -1493,3 +1493,60 @@
 	Open a drawing or 3D model from Files. You can also choose SHX fonts.	Abre un dibujo o un modelo 3D desde Archivos. También puedes elegir fuentes SHX.
 	The 3D model could not be opened.	No se pudo abrir el modelo 3D.
 	OBJ: no faces	El archivo OBJ no contiene caras.
+	Add an SHX font…	Añadir una fuente SHX…
+	After allowing microphone access, tap Voice note again.	Después de permitir el acceso al micrófono, toque Nota de voz de nuevo.
+	All changes are saved	Todos los cambios están guardados
+	Appearance	Apariencia
+	As DXF or DWG, in another version	Como DXF o DWG, en otra versión
+	Attach a note, then tap where it belongs.	Adjunte una nota y luego toque el lugar que le corresponde.
+	Automatic	Automático
+	Block count	Recuento de bloques
+	Bookmark deleted.	Marcador eliminado.
+	CAD Free View is free, has no ads or accounts, and keeps your drawings on this device.	CAD Free View es gratuita, no tiene anuncios ni cuentas y guarda sus dibujos en este dispositivo.
+	Cloud	Nube
+	Date	Fecha
+	Delete bookmark {name}	Eliminar el marcador {name}
+	Dismiss	Descartar
+	Drawing background	Fondo del dibujo
+	Drawings that use this font will show their text with it.	Los dibujos que usan esta fuente mostrarán su texto con ella.
+	Duplicate	Duplicar
+	Edited	Editado
+	Fewer	Menos
+	Fonts	Fuentes
+	Keep	Conservar
+	Keep your changes?	¿Conservar los cambios?
+	Kept measurements	Mediciones conservadas
+	Locked	Bloqueada
+	Measure a distance you know first, then enter its length here.	Mida primero una distancia conocida y luego introduzca aquí su longitud.
+	Measure something and tap Keep to collect the results here.	Mida algo y toque Conservar para reunir aquí los resultados.
+	Measured: {length}. Enter how long it really is.	Medido: {length}. Introduzca la longitud real.
+	No drawings match your search.	Ningún dibujo coincide con la búsqueda.
+	No layers match your search.	Ninguna capa coincide con la búsqueda.
+	On this device	En este dispositivo
+	Options for {name}	Opciones de {name}
+	PDF, PNG or JPG for sharing and printing	PDF, PNG o JPG para compartir e imprimir
+	Paper	Papel
+	Photos and voice notes	Fotos y notas de voz
+	Remove last point	Quitar el último punto
+	Remove measurement {n}	Quitar la medición {n}
+	Replace the file with your changes	Reemplazar el archivo con sus cambios
+	Save a copy with your changes first	Guarde primero una copia con sus cambios
+	Save and close	Guardar y cerrar
+	Save and share	Guardar y compartir
+	Save your changes, then send the drawing	Guardar los cambios y enviar el dibujo
+	Search drawings	Buscar dibujos
+	Search layers	Buscar capas
+	Send the drawing to another app or person	Enviar el dibujo a otra app o persona
+	Share with changes	Compartir con cambios
+	Show layer {name}	Mostrar la capa {name}
+	This drawing has changes that are not saved.	Este dibujo tiene cambios sin guardar.
+	Today	Hoy
+	Views	Vistas
+	Yesterday	Ayer
+	{name} will be removed from this device.	{name} se eliminará de este dispositivo.
+	{n} of {total}	{n} de {total}
+	{year}-{month}-{day}	{day}/{month}/{year}
+	Back	Atrás
+	Portrait	Vertical
+	Scale factor	Factor de escala
+	Settings	Ajustes

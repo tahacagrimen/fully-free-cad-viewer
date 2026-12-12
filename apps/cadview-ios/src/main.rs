@@ -47,7 +47,6 @@ struct Shell {
     cad: CadApp,
     touch: TouchUi,
     documents: Option<PathBuf>,
-    editing_text: bool,
     model: Option<models::Viewer>,
 }
 
@@ -117,7 +116,12 @@ impl Shell {
 
 impl eframe::App for Shell {
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
-        platform::fit_window(cadcraft_ui_egui::theme::Tokens::get().chrome);
+        use cadcraft_ui_egui::theme::{active, luminance};
+        let dark = active() == egui::Theme::Dark;
+        let top = if self.model.is_some() { dark } else { luminance(self.touch.top_color(&self.cad)) < 0.5 };
+        if platform::fit_window(top, dark) {
+            ctx.request_repaint();
+        }
         cadcraft_ui_egui::i18n::with_language(self.cad.language(), || {
             self.take_arrivals(ctx);
             let active = self.touch.capturing_voice();
@@ -133,13 +137,14 @@ impl eframe::App for Shell {
         self.cad.close_path(ctx);
     }
     fn raw_input_hook(&mut self, ctx: &egui::Context, raw: &mut egui::RawInput) {
-        // The window already excludes the hardware insets. Reserve only the part still
-        // covered by the keyboard, keeping the canvas and its toolbar above it.
-        let mut insets = egui::SafeAreaInsets::default();
-        if self.editing_text {
-            insets.0.bottom = platform::keyboard_overlap() / ctx.zoom_factor();
+        // The window covers the whole screen: say what the system and the keyboard cover of it.
+        let mut insets = platform::safe_area();
+        let zoom = ctx.zoom_factor();
+        for side in [&mut insets.left, &mut insets.right, &mut insets.top, &mut insets.bottom] {
+            *side /= zoom;
         }
-        raw.safe_area_insets = Some(insets);
+        raw.safe_area_insets = Some(egui::SafeAreaInsets(insets));
+        raw.system_theme = platform::system_theme().or(raw.system_theme);
         if self.model.is_some() {
             return;
         }
@@ -158,7 +163,6 @@ impl eframe::App for Shell {
             return;
         }
         let actions = self.touch.show(&mut self.cad, ui);
-        self.editing_text = ui.ctx().output(|o| o.ime.is_some());
         cadcraft_ui_egui::i18n::with_language(self.cad.language(), || {
             for action in actions {
                 match action {
@@ -184,6 +188,7 @@ impl eframe::App for Shell {
                             self.touch.presentation_error(e);
                         }
                     }
+                    Action::Tick => platform::tick(),
                     Action::PickFiles => platform::pick_files(ui.ctx()),
                     Action::SavePreferences => {
                         if let Some(storage) = frame.storage_mut() {
@@ -262,6 +267,8 @@ fn run() -> eframe::Result {
             if let Some(rs) = &cc.wgpu_render_state {
                 cad.set_wgpu(rs, None);
             }
+            // Until the user chooses, the app looks as the system does.
+            cad.ui.theme = cadcraft_ui_egui::theme::ThemePref::System;
             if let Some(storage) = cc.storage {
                 if let Some(profile) = storage.get_string(cadcraft_ui_egui::options::PROFILE_KEY) {
                     cad.load_profile(&profile);
@@ -272,11 +279,12 @@ fn run() -> eframe::Result {
             }
             // After the saved preferences, which may name panels the touch screens hide.
             TouchUi::prepare(&mut cad);
+            platform::cover_the_screen();
             platform::receive_urls(&cc.egui_ctx);
             platform::fonts::restore();
             let documents = platform::documents_dir();
-            let touch = TouchUi::new(Drawings::new(documents.clone(), platform::bundled_sample()));
-            Ok(Box::new(Shell { cad, touch, documents, editing_text: false, model: None }))
+            let touch = TouchUi::new(Drawings::new(documents.clone(), platform::bundled_sample()).with_previews(platform::previews_dir()));
+            Ok(Box::new(Shell { cad, touch, documents, model: None }))
         }),
     )
 }

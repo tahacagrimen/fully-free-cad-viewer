@@ -430,6 +430,19 @@ pub struct CanvasCallback {
     pub stencil: Stencil,
 }
 
+/// Whether the drawing is shown on a phone's or tablet's dense screen ([`set_dense_screen`]).
+static DENSE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Draw for a dense screen held in the hand: hairlines two device pixels wide, since one is hard to
+/// see, and curves smooth to half a device pixel instead of half a point. Off on the desktop.
+pub fn set_dense_screen(on: bool) {
+    DENSE.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+pub(crate) fn dense_screen() -> bool {
+    DENSE.load(std::sync::atomic::Ordering::Relaxed)
+}
+
 /// How a [`CanvasCallback`] uses the stencil buffer ([`GpuTarget::stencil`]): a clipped
 /// viewport's outline is drawn as a triangle fan that flips a stencil bit ([`Stencil::Mask`],
 /// even-odd, as the outline clips on the CPU), then its contents draw only where the bit is set
@@ -541,9 +554,11 @@ fn out_color(c: vec4<f32>) -> vec4<f32> {
 }
 
 @vertex
-fn vs_line(@location(0) pos: vec2<f32>, @location(1) color: vec4<f32>) -> VOut {
+fn vs_line(@builtin(instance_index) copy: u32, @location(0) pos: vec2<f32>, @location(1) color: vec4<f32>) -> VOut {
+    // On a dense screen lines are drawn again a device pixel to the right and a pixel down.
+    let beside = vec2<f32>(select(0.0, 1.0, copy == 1u), select(0.0, 1.0, copy == 2u));
     var o: VOut;
-    o.pos = px_to_clip(to_px(pos));
+    o.pos = px_to_clip(to_px(pos) + beside);
     o.color = out_color(color);
     o.along = 0.0;
     return o;
@@ -875,8 +890,12 @@ impl egui_wgpu::CallbackTrait for CanvasCallback {
                 for (j, r) in parts {
                     let Some(b) = batches.get(j) else { continue };
                     pass.set_vertex_buffer(0, b.buffer.slice(..));
-                    // Quads are instanced: six vertices per instance.
-                    if i == 2 { pass.draw(0..6, r) } else { pass.draw(r, 0..1) }
+                    match i {
+                        // Quads are instanced: six vertices per instance.
+                        2 => pass.draw(0..6, r),
+                        1 if dense_screen() => pass.draw(r, 0..3),
+                        _ => pass.draw(r, 0..1),
+                    }
                 }
             }
             from = to;

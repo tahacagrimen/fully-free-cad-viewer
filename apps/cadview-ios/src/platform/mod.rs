@@ -14,21 +14,57 @@ mod ios_picker;
 #[cfg(target_os = "ios")]
 mod ios_window;
 
-/// Keep the app inside the screen's safe area, with the strips around it in `chrome` (sRGB with
-/// alpha). Call once a frame.
-pub fn fit_window(chrome: egui::Color32) {
+/// Let the app draw on the whole screen. Call before the first frame.
+pub fn cover_the_screen() {
     #[cfg(target_os = "ios")]
-    ios_window::fit(chrome.to_srgba_unmultiplied());
-    #[cfg(not(target_os = "ios"))]
-    let _ = chrome;
+    ios_window::cover_the_screen();
 }
 
-/// Bottom inset inside the safe-area window, in UIKit points.
-pub fn keyboard_overlap() -> f32 {
+/// Keep the window as large as the screen gives it, with status bar symbols that are readable on
+/// what the app draws behind them (`dark_top`) and system dialogs in the app's theme (`dark_app`).
+/// Call once a frame. True when the screen's safe area or the system's appearance changed.
+pub fn fit_window(dark_top: bool, dark_app: bool) -> bool {
     #[cfg(target_os = "ios")]
-    return ios_window::keyboard_overlap();
+    return ios_window::fit(dark_top, dark_app);
     #[cfg(not(target_os = "ios"))]
-    0.0
+    {
+        let _ = (dark_top, dark_app);
+        false
+    }
+}
+
+/// What the status bar, the cutout, the home indicator and the software keyboard cover, in UIKit
+/// points.
+pub fn safe_area() -> egui::epaint::MarginF32 {
+    #[cfg(target_os = "ios")]
+    {
+        let [left, top, right, bottom] = ios_window::screen().unwrap_or_default().insets;
+        let bottom = bottom.max(ios_window::keyboard_overlap());
+        egui::epaint::MarginF32 { left, right, top, bottom }
+    }
+    #[cfg(not(target_os = "ios"))]
+    egui::epaint::MarginF32::ZERO
+}
+
+/// The system's light or dark appearance, when it is known.
+pub fn system_theme() -> Option<egui::Theme> {
+    #[cfg(target_os = "ios")]
+    return ios_window::screen().map(|s| if s.dark { egui::Theme::Dark } else { egui::Theme::Light });
+    #[cfg(not(target_os = "ios"))]
+    None
+}
+
+/// A light tap the finger feels.
+pub fn tick() {
+    #[cfg(target_os = "ios")]
+    if let Some(mtm) = objc2::MainThreadMarker::new() {
+        objc2_ui_kit::UISelectionFeedbackGenerator::new(mtm).selectionChanged();
+    }
+}
+
+/// Where pictures of the drawings are kept. The system may empty it.
+pub fn previews_dir() -> Option<PathBuf> {
+    Some(PathBuf::from(std::env::var_os("HOME")?).join("Library").join("Caches").join("previews"))
 }
 
 /// The folder the home screen lists.
@@ -139,27 +175,6 @@ pub fn import(from: &Path, documents: &Path, take: bool) -> Result<PathBuf, Stri
     Err("Too many drawings with the same name.".into())
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn an_import_never_overwrites_a_drawing_with_the_same_name() {
-        let dir = std::env::temp_dir().join(format!("cadview-import-{}", std::process::id()));
-        let src = dir.join("src");
-        let docs = dir.join("docs");
-        std::fs::create_dir_all(&src).ok();
-        std::fs::create_dir_all(&docs).ok();
-        std::fs::write(src.join("plan.dxf"), b"new").ok();
-        std::fs::write(docs.join("plan.dxf"), b"old").ok();
-        let to = import(&src.join("plan.dxf"), &docs, false).unwrap_or_default();
-        assert_ne!(to, docs.join("plan.dxf"));
-        assert_eq!(std::fs::read(docs.join("plan.dxf")).unwrap_or_default(), b"old");
-        assert_eq!(std::fs::read(&to).unwrap_or_default(), b"new");
-        let _ = std::fs::remove_dir_all(&dir);
-    }
-}
-
 pub fn read_media(path: &Path) -> Result<Vec<u8>, String> {
     use std::io::Read;
     const LIMIT: u64 = 8 * 1024 * 1024;
@@ -189,5 +204,26 @@ mod media_host {
     }
     pub(crate) fn preview_media(_: &str, _: &[u8]) -> Result<(), String> {
         Err("Preview requires iOS.".into())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_import_never_overwrites_a_drawing_with_the_same_name() {
+        let dir = std::env::temp_dir().join(format!("cadview-import-{}", std::process::id()));
+        let src = dir.join("src");
+        let docs = dir.join("docs");
+        std::fs::create_dir_all(&src).ok();
+        std::fs::create_dir_all(&docs).ok();
+        std::fs::write(src.join("plan.dxf"), b"new").ok();
+        std::fs::write(docs.join("plan.dxf"), b"old").ok();
+        let to = import(&src.join("plan.dxf"), &docs, false).unwrap_or_default();
+        assert_ne!(to, docs.join("plan.dxf"));
+        assert_eq!(std::fs::read(docs.join("plan.dxf")).unwrap_or_default(), b"old");
+        assert_eq!(std::fs::read(&to).unwrap_or_default(), b"new");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

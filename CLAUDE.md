@@ -44,13 +44,14 @@ Known failure from upstream, not ours: `cargo test -p cadcraft-ui-egui` fails `o
 
 **Host (`apps/cadview-ios/src/main.rs`, `Shell`):**
 - It wraps a full `CadApp` (an empty `Session`) plus a `TouchUi`.
-- `raw_input_hook` order matters. It first zeroes `safe_area_insets`, then lets `TouchUi` rewrite the gestures, and only then hands the input to the `CadApp` hooks.
-- `TouchUi::show` returns `Action`s that only the host can carry out: `PickFiles` (the system picker) and `SavePreferences`.
+- `raw_input_hook` order matters. It first sets `safe_area_insets` (with the keyboard) and the system theme from `platform`, then lets `TouchUi` rewrite the gestures, and only then hands the input to the `CadApp` hooks.
+- `TouchUi::show` returns `Action`s that only the host can carry out: for example `PickFiles` (the system picker), `PickPhoto` (the photo library), `Tick` (a haptic tap) and `SavePreferences`.
 - DWG is converted in-process (`dwg_worker::allow_in_process`), because iOS has no child processes. A file that makes the third-party reader abort ends the whole app.
 
 **Platform modules (`src/platform/`):**
 - These are the only places `unsafe` is allowed: `ios_picker.rs` (UIDocumentPicker) and `ios_window.rs`.
-- `ios_window::fit` works around a winit 0.30 iOS bug: `inner_size()` reports the safe area while the layer covers the full screen. The fix frames every scene window to the safe area and puts a backdrop window in the chrome colour behind it, so egui must not add the insets a second time.
+- The app draws on the whole screen. winit 0.30 reports the safe area as `inner_size()` while the layer covers the full window, so `ios_window::cover_the_screen` gives winit's window class zero `safeAreaInsets` before the first frame. The real insets and the system's appearance come from a clear probe window behind it and reach egui through `raw_input_hook`.
+- `ios_window::fit` runs once a frame. It also sets the window's light or dark style from `TouchUi::top_color`, so the status bar stays readable on the drawing. Call `ios_window::dress` on every controller the app presents, so it follows the app's theme instead.
 - Drawings live in `Documents` (the Files app shows that folder). Shared files arrive through `Documents/Inbox`.
 
 **Preferences:**
@@ -59,18 +60,27 @@ Known failure from upstream, not ours: `cargo test -p cadcraft-ui-egui` fails `o
 
 **Touch UI (`crates/ui-touch`):**
 - `TouchUi::prepare` hides all of the desktop chrome through `UiState` flags: menus, toolbars, palettes, status bar, command line, viewcube, viewport label and toolsets strip.
-- `draw` lays out the top bar and the toolbar, then lets `app.guarded_ui` draw the CAD canvas in the space between. Tools (`measure.rs`, `search.rs`) and bottom sheets (`sheets.rs`) are drawn on top of it.
-- All actions go through `app.run(id, json)`. The measure tool uses `dist`, `area` and `id`; search uses `find`, `zoom {mode:"object"}` and `select`; the More sheet uses `options {modelBackground}` and `grid`.
+- `draw` gives the CAD canvas the whole screen (`app.guarded_ui`) and draws everything else over it: the floating top row, the tab bar or the open tool's card, the corner buttons and the sheets. `fit_between` fits the drawing into the part none of them covers; `zoom extents` alone would put it under the bars.
+- Build new UI from these modules, not from raw egui widgets:
+  - `theme.rs`: `Palette` (light and dark colours), text sizes and weights.
+  - `widgets.rs`: rows, groups, buttons, pills, switches, fields and `bottom_card` (stands at the right on a phone held sideways).
+  - `sheet.rs`: the bottom `Sheet` (a side panel on wide screens) and `alert`. A closing sheet lets touches through.
+  - `glyphs.rs`: the icons, our own path strings. Don't use SF Symbols.
+- Screens: `files.rs` (home) with `files/manage.rs` (one file's actions) and `preview.rs` (thumbnails, cached in `Library/Caches/previews`), `settings.rs`, `sheets.rs` (layers, views, more), `save.rs`, `search.rs`, `measure.rs`, `drafting.rs` (markup and edit), `media.rs`, `model.rs` (controls over the 3D viewer).
+- After a state change outside egui's own widgets, call `ctx.request_repaint()`: an idle app draws no frame, and the next tap would meet the old screen.
+- All actions go through `app.run(id, json)`. The measure tool uses `dist`, `area` and `id`; search uses `find`, `zoom {mode:"object"}` and `select`; the settings use `options {modelBackground}` and the More sheet `grid`.
 - `gestures.rs` rewrites the input:
   - A primary press on the canvas becomes a middle-button drag, which pans.
   - A press that stays put becomes a tap; a second finger cancels it.
   - Holding 0.35 s while the measure tool is on switches to aiming: pointer moves are swallowed, the aim point sits above the finger, and lifting the finger picks it.
   - Rects that other controls draw over the canvas (`set_over_canvas`) keep their touches as clicks.
 - The canvas is drawn by a GPU paint callback, not into a texture. A second view of the drawing, such as the measure magnifier, uses `cadcraft_ui_egui::canvas::paint_view`, which redraws the display list on the CPU.
+- `gpu::set_dense_screen` makes hairlines two device pixels wide and curves smooth for the phone's pixels. It is off on the desktop.
 
 ## Testing on the simulator
 
 - Verify UI changes in the iOS Simulator: build with `bundle.sh`, install with `xcrun simctl install`, launch with `simctl launch`.
 - Taps sent right after opening a drawing can land while it is still loading and get lost. Wait about 2 s before the next tap.
+- Check light and dark, and turn the phone both ways: the drawing must be fitted again each time.
 - Never wrap `simctl launch --console-pty` in `timeout`: it kills the app, which looks like a crash.
 - The simulator tool's `text` action refuses to paste. Type by tapping the on-screen keyboard keys.

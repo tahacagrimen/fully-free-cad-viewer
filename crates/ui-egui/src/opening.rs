@@ -184,10 +184,11 @@ fn card_area() -> egui::Area {
     egui::Area::new(egui::Id::unique("cc_opening")).order(egui::Order::Foreground).anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO)
 }
 
-/// The card's frame.
-fn card_frame() -> egui::Frame {
+/// The card's frame, rounded as the windows are.
+fn card_frame(ctx: &egui::Context) -> egui::Frame {
     let t = Tokens::get();
-    egui::Frame::NONE.fill(t.panel).stroke(egui::Stroke::new(1.0, t.accent)).corner_radius(6.0).inner_margin(egui::Margin::symmetric(18, 12))
+    let radius = ctx.global_style().visuals.window_corner_radius;
+    egui::Frame::NONE.fill(t.panel).stroke(egui::Stroke::new(1.0, t.accent)).corner_radius(radius).inner_margin(egui::Margin::symmetric(18, 12))
 }
 
 /// A conversion has no reliable total. Move a segment across the track instead
@@ -213,7 +214,7 @@ fn card(ctx: &egui::Context, label: &str, stage: &str, fraction: Option<f32>) ->
     let t = Tokens::get();
     let mut pressed = None;
     card_area().show(ctx, |ui| {
-        card_frame().show(ui, |ui| {
+        card_frame(ui.ctx()).show(ui, |ui| {
             ui.set_width((ctx.content_rect().width() - 64.0).clamp(1.0, 340.0));
             ui.label(egui::RichText::new(label).color(t.text));
             let stage_line = ui.label(egui::RichText::new(stage).color(t.text));
@@ -230,7 +231,7 @@ fn card(ctx: &egui::Context, label: &str, stage: &str, fraction: Option<f32>) ->
 fn notice(ctx: &egui::Context, message: &str) {
     let t = Tokens::get();
     card_area().interactable(false).show(ctx, |ui| {
-        card_frame().show(ui, |ui| {
+        card_frame(ui.ctx()).show(ui, |ui| {
             let shown = ui.label(egui::RichText::new(message).color(t.text));
             ui.ctx().accesskit_node_builder(shown.id, |node| node.set_live(egui::accesskit::Live::Polite));
         });

@@ -1276,3 +1276,62 @@
 	Open a drawing or 3D model from Files. You can also choose SHX fonts.	Öffnen Sie eine Zeichnung oder ein 3D-Modell aus der Dateien-App. Sie können auch SHX-Schriften auswählen.
 	The 3D model could not be opened.	Das 3D-Modell konnte nicht geöffnet werden.
 	OBJ: no faces	Die OBJ-Datei hat keine Flächen.
+	Add an SHX font…	SHX-Schriftart hinzufügen…
+	After allowing microphone access, tap Voice note again.	Tippen Sie nach dem Erlauben des Mikrofonzugriffs erneut auf Sprachnotiz.
+	All changes are saved	Alle Änderungen sind gespeichert
+	Appearance	Erscheinungsbild
+	As DXF or DWG, in another version	Als DXF oder DWG, in einer anderen Version
+	Attach a note, then tap where it belongs.	Fügen Sie eine Notiz hinzu und tippen Sie dann auf ihre Stelle.
+	Automatic	Automatisch
+	Block count	Blockanzahl
+	Bookmark deleted.	Lesezeichen gelöscht.
+	CAD Free View is free, has no ads or accounts, and keeps your drawings on this device.	CAD Free View ist kostenlos, ohne Werbung und Konten, und behält Ihre Zeichnungen auf diesem Gerät.
+	Cloud	Wolke
+	Date	Datum
+	Delete bookmark {name}	Lesezeichen {name} löschen
+	Dismiss	Ausblenden
+	Drawing background	Zeichnungshintergrund
+	Drawings that use this font will show their text with it.	Zeichnungen mit dieser Schriftart zeigen ihren Text damit an.
+	Duplicate	Duplizieren
+	Edited	Bearbeitet
+	Fewer	Weniger
+	Fonts	Schriftarten
+	Keep	Behalten
+	Keep your changes?	Änderungen behalten?
+	Kept measurements	Behaltene Messungen
+	Locked	Gesperrt
+	Measure a distance you know first, then enter its length here.	Messen Sie zuerst einen bekannten Abstand und geben Sie hier seine Länge ein.
+	Measure something and tap Keep to collect the results here.	Messen Sie etwas und tippen Sie auf Behalten, um die Ergebnisse hier zu sammeln.
+	Measured: {length}. Enter how long it really is.	Gemessen: {length}. Geben Sie die tatsächliche Länge ein.
+	No drawings match your search.	Keine Zeichnung entspricht Ihrer Suche.
+	No layers match your search.	Kein Layer entspricht Ihrer Suche.
+	On this device	Auf diesem Gerät
+	Options for {name}	Optionen für {name}
+	PDF, PNG or JPG for sharing and printing	PDF, PNG oder JPG zum Teilen und Drucken
+	Paper	Papier
+	Photos and voice notes	Fotos und Sprachnotizen
+	Remove last point	Letzten Punkt entfernen
+	Remove measurement {n}	Messung {n} entfernen
+	Replace the file with your changes	Datei durch Ihre Änderungen ersetzen
+	Save a copy with your changes first	Zuerst eine Kopie mit Ihren Änderungen speichern
+	Save and close	Speichern und schließen
+	Save and share	Speichern und teilen
+	Save your changes, then send the drawing	Änderungen speichern, dann die Zeichnung senden
+	Search drawings	Zeichnungen suchen
+	Search layers	Layer suchen
+	Send the drawing to another app or person	Zeichnung an eine andere App oder Person senden
+	Share with changes	Mit Änderungen teilen
+	Show layer {name}	Layer {name} anzeigen
+	This drawing has changes that are not saved.	Diese Zeichnung enthält nicht gespeicherte Änderungen.
+	Today	Heute
+	Views	Ansichten
+	Yesterday	Gestern
+	{name} will be removed from this device.	{name} wird von diesem Gerät entfernt.
+	{n} of {total}	{n} von {total}
+	{year}-{month}-{day}	{day}.{month}.{year}
+	Back	Zurück
+	Display	Anzeige
+	Open	Öffnen
+	Portrait	Hochformat
+	Scale factor	Skalierfaktor
+	Settings	Einstellungen

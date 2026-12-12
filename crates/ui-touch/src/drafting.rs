@@ -5,7 +5,9 @@ use cadcraft_ui_egui::{CadApp, i18n::t, theme::Tokens};
 use egui::{Rect, Stroke};
 use serde_json::{Value, json};
 
-use crate::widgets;
+use crate::glyphs::Glyph;
+use crate::theme::{self, Palette, Weight, mark_ink};
+use crate::widgets::{self, Tone};
 
 #[derive(Default)]
 pub(crate) struct Drafting {
@@ -13,20 +15,26 @@ pub(crate) struct Drafting {
     first: Option<(Vec2, Option<String>)>,
     text: String,
     distance: String,
-    message: String,
+    pub(crate) message: Option<Result<String, String>>,
 }
 
-const MARKUP: &[(&str, &str)] = &[
-    ("line", "Line"),
-    ("arrow", "Arrow"),
-    ("rectangle", "Rectangle"),
-    ("ellipse", "Ellipse"),
-    ("text", "Text"),
-    ("leader", "Leader"),
-    ("cloud", "Revision cloud"),
-    ("freehand", "Freehand"),
+const MARKUP: [(&str, Glyph, &str); 8] = [
+    ("line", Glyph::Line, "Line"),
+    ("arrow", Glyph::Arrow, "Arrow"),
+    ("freehand", Glyph::Freehand, "Freehand"),
+    ("text", Glyph::Text, "Text"),
+    ("leader", Glyph::Leader, "Leader"),
+    ("cloud", Glyph::Cloud, "Cloud"),
+    ("rectangle", Glyph::Rectangle, "Rectangle"),
+    ("ellipse", Glyph::Ellipse, "Ellipse"),
 ];
-const EDIT: &[(&str, &str)] = &[("trim", "Trim"), ("extend", "Extend"), ("offset", "Offset"), ("fillet", "Fillet"), ("chamfer", "Chamfer")];
+const EDIT: [(&str, Glyph, &str); 5] = [
+    ("trim", Glyph::Trim, "Trim"),
+    ("extend", Glyph::Extend, "Extend"),
+    ("offset", Glyph::Offset, "Offset"),
+    ("fillet", Glyph::Fillet, "Fillet"),
+    ("chamfer", Glyph::Chamfer, "Chamfer"),
+];
 
 impl Drafting {
     pub(crate) fn start(&mut self, editing: bool) {
@@ -55,57 +63,67 @@ impl Drafting {
         }
     }
 
-    pub(crate) fn show(&mut self, app: &CadApp, ctx: &egui::Context, editing: bool, stroke: &[egui::Pos2]) -> (Option<Rect>, bool) {
-        let Some(canvas) = app.canvas.rect else { return (None, true) };
-        let tokens = Tokens::get();
-        let paint = ctx.layer_painter(egui::LayerId::new(egui::Order::Middle, egui::Id::unique("drafting_marks"))).with_clip_rect(canvas);
+    /// The first pick and the stroke being drawn, on the canvas.
+    pub(crate) fn paint(&self, app: &CadApp, canvas: &egui::Painter, stroke: &[egui::Pos2]) {
         if let (Some((p, _)), Some(xf)) = (&self.first, app.canvas.xf) {
-            paint.circle_stroke(xf.to_screen(*p), 7.0, Stroke::new(2.0, tokens.snap));
+            let at = xf.to_screen(*p);
+            canvas.circle(at, 5.5, mark_ink(), Stroke::new(2.0, Tokens::get().canvas));
+            canvas.circle_stroke(at, 11.0, Stroke::new(2.0, mark_ink()));
         }
         if self.freehand() && stroke.len() > 1 {
-            paint.line(stroke.to_vec(), Stroke::new(2.0, tokens.snap));
+            canvas.line(stroke.to_vec(), Stroke::new(3.0, mark_ink()));
         }
+    }
+
+    /// The card at the bottom: what to do next, the tools and what the chosen one needs. Returns
+    /// its rect and whether the tool stays.
+    pub(crate) fn show(&mut self, ctx: &egui::Context, bottom: f32, editing: bool) -> (Rect, bool) {
+        let p = Palette::get();
         let mut keep = true;
-        let card = egui::Area::new(egui::Id::unique("drafting_card"))
-            .order(egui::Order::Foreground)
-            .fixed_pos(canvas.min + egui::vec2(8.0, 6.0))
-            .show(ctx, |ui| {
-                egui::Frame::NONE.fill(tokens.panel).inner_margin(7).corner_radius(10).show(ui, |ui| {
-                    ui.set_width((canvas.width() - 30.0).max(1.0));
-                    ui.horizontal_wrapped(|ui| {
-                        let tools = if editing { EDIT } else { MARKUP };
-                        let name = tools.iter().find(|(id, _)| *id == self.tool).map(|(_, label)| *label).unwrap_or("");
-                        egui::ComboBox::from_id_salt("drafting_mode").selected_text(t(name)).show_ui(ui, |ui| {
-                            for &(id, label) in tools {
-                                if ui.selectable_value(&mut self.tool, id, t(label)).changed() {
-                                    self.first = None;
-                                    self.message.clear();
-                                }
-                            }
-                        });
-                        if self.first.is_some() && widgets::chip(ui, "Start over").clicked() {
-                            self.first = None;
-                        }
-                        if widgets::chip(ui, "Done").clicked() {
-                            keep = false;
-                        }
-                    });
-                    if matches!(self.tool, "text" | "leader") {
-                        let label = ui.label(t("Note"));
-                        ui.text_edit_singleline(&mut self.text).labelled_by(label.id);
-                    }
-                    if matches!(self.tool, "offset" | "fillet" | "chamfer") {
-                        let label = ui.label(t(if self.tool == "fillet" { "Radius" } else { "Distance" }));
-                        ui.text_edit_singleline(&mut self.distance).labelled_by(label.id);
-                    }
-                    ui.label(t(self.hint()));
-                    if !self.message.is_empty() {
-                        let r = ui.label(&self.message);
-                        ctx.accesskit_node_builder(r.id, |n| n.set_live(egui::accesskit::Live::Polite));
+        let rect = widgets::bottom_card(ctx, "touch_drafting_card", bottom, |ui| {
+            ui.horizontal(|ui| {
+                ui.vertical(|ui| {
+                    ui.set_width(ui.available_width() - crate::TARGET - 8.0);
+                    ui.spacing_mut().item_spacing.y = 2.0;
+                    ui.add_space(6.0);
+                    let hint = ui.add(egui::Label::new(theme::text(t(self.hint()), 16.0, Weight::Semibold, p.text)).wrap());
+                    ctx.accesskit_node_builder(hint.id, |n| n.set_live(egui::accesskit::Live::Polite));
+                    match &self.message {
+                        Some(Ok(message)) => widgets::announce(ui, message, p.text_dim),
+                        Some(Err(message)) => widgets::announce(ui, message, p.danger),
+                        None => {}
                     }
                 });
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Min), |ui| {
+                    keep = !widgets::close_button(ui, "Done").clicked();
+                });
             });
-        (Some(card.response.rect), keep)
+            if matches!(self.tool, "text" | "leader") {
+                widgets::field(ui, &mut self.text, "Note", "Note");
+            }
+            if matches!(self.tool, "offset" | "fillet" | "chamfer") {
+                let label = if self.tool == "fillet" { "Radius" } else { "Distance" };
+                ui.horizontal(|ui| {
+                    ui.label(theme::text(t(label), 15.0, Weight::Medium, p.text_dim));
+                    widgets::field(ui, &mut self.distance, label, label);
+                });
+            }
+            if self.first.is_some() && widgets::pill(ui, Some(Glyph::Undo), "Start over", Tone::Quiet).clicked() {
+                self.first = None;
+                self.message = None;
+                ctx.request_repaint();
+            }
+            let tools: &[_] = if editing { &EDIT } else { &MARKUP };
+            if let Some(tool) = widgets::tabs(ui, "drafting_tools", tools, self.tool)
+                && tool != self.tool
+            {
+                self.tool = tool;
+                self.first = None;
+                self.message = None;
+                ctx.request_repaint();
+            }
+        });
+        (rect, keep)
     }
 
     pub(crate) fn tap(&mut self, app: &mut CadApp, at: egui::Pos2, editing: bool) {
@@ -119,10 +137,10 @@ impl Drafting {
         match result {
             Ok(true) => {
                 self.first = None;
-                self.message = t("Applied.").into();
+                self.message = Some(Ok(t("Applied.").into()));
             }
-            Ok(false) => self.message.clear(),
-            Err(error) => self.message = error,
+            Ok(false) => self.message = None,
+            Err(error) => self.message = Some(Err(error)),
         }
     }
 

@@ -211,6 +211,9 @@ impl Tokens {
 
     /// The palette of `theme`.
     pub fn of(theme: Theme) -> Tokens {
+        if let Some(chrome) = CHROME.with(Cell::get) {
+            return chrome(theme);
+        }
         match theme {
             Theme::Dark => Tokens::DARK,
             Theme::Light => Tokens::LIGHT,
@@ -286,6 +289,18 @@ impl Canvas {
 thread_local! {
     /// The drawing-area preferences in use on the UI thread (set by [`set_canvas`] each frame).
     static CANVAS: Cell<Canvas> = Cell::new(Canvas::default());
+}
+
+thread_local! {
+    /// A front end's own palettes in place of [`Tokens::DARK`] and [`Tokens::LIGHT`]
+    /// ([`set_chrome`]).
+    static CHROME: Cell<Option<fn(Theme) -> Tokens>> = const { Cell::new(None) };
+}
+
+/// Draw the interface with a front end's own palettes: the touch front end has other colours than
+/// the desktop. Call on the UI thread before the first frame.
+pub fn set_chrome(palette: fn(Theme) -> Tokens) {
+    CHROME.with(|c| c.set(Some(palette)));
 }
 
 pub fn set_canvas(c: Canvas) {
@@ -750,7 +765,11 @@ fn load_name_faces(missing: Scripts, primary: Option<std::sync::Arc<egui::FontDa
 /// one ahead of egui's bundled faces.
 #[cfg(not(target_arch = "wasm32"))]
 fn system_ui_candidates() -> &'static [&'static str] {
-    if cfg!(target_os = "macos") {
+    if cfg!(target_os = "ios") {
+        // The system interface font, on a device (its folder changed between iOS versions) and,
+        // last, where a simulator finds it: on the Mac it runs on.
+        &["/System/Library/Fonts/Core/SFUI.ttf", "/System/Library/Fonts/CoreUI/SFUI.ttf", "/System/Library/Fonts/SFNS.ttf"]
+    } else if cfg!(target_os = "macos") {
         &["/System/Library/Fonts/SFNS.ttf", "/System/Library/Fonts/Helvetica.ttc", "/Library/Fonts/Arial.ttf"]
     } else if cfg!(windows) {
         &["C:\\Windows\\Fonts\\segoeui.ttf", "C:\\Windows\\Fonts\\arial.ttf"]
