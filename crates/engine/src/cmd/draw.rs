@@ -16,6 +16,7 @@ use crate::{Accept, Input, Interactive, Prompt, Result, Session, Step, snap};
 mod circle;
 mod ellipse;
 mod line_pline;
+mod markup;
 mod point;
 mod polygon;
 mod solid;
@@ -39,6 +40,8 @@ pub(crate) use text::{justify, justify_prompt};
 /// machine each command starts.
 pub fn specs() -> Vec<CommandSpec> {
     vec![
+        CommandSpec::new("markup", "Drawing Markup", markup::run)
+            .params("{kind: line|arrow|rectangle|ellipse, points: [[x,y],...], text?, height?}"),
         CommandSpec::new("line", "Line", run_line)
             .menu(&["Draw", "Line"])
             .alias(&["l"])

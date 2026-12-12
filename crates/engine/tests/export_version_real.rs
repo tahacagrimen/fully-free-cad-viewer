@@ -107,3 +107,35 @@ fn a_2013_drawing_exports_and_saves_as_a_2000_dwg() {
     s.execute("open", &json!({ "path": copy })).unwrap();
     assert_eq!(radii(&s), [5.0]);
 }
+
+#[test]
+fn annotations_round_trip_on_their_own_layer_and_each_undoes_in_one_step() {
+    install();
+    cadcraft_io::dwg_worker::allow_in_process();
+    let mut s = Session::new();
+    s.execute("layer.new", &json!({"name":"Walls","current":true})).unwrap();
+    s.execute("line", &json!({"points":[[0,0],[10,5]]})).unwrap();
+    for kind in ["line", "arrow", "rectangle", "ellipse"] {
+        let points = match kind {
+            "text" => json!([[1, 2]]),
+            "freehand" => json!([[2, 0], [3, 3], [4, 1]]),
+            _ => json!([[1, 2], [8, 12]]),
+        };
+        let args = json!({"kind":kind,"points":points,"text":"Check"});
+        let count = s.doc().unwrap().model.len();
+        s.execute("markup", &args).unwrap_or_else(|e| panic!("{kind}: {e}"));
+        assert!(s.doc().unwrap().model.len() > count);
+        assert_eq!(s.doc().unwrap().header.str("CLAYER", ""), "Walls");
+        s.undo().unwrap();
+        assert_eq!(s.doc().unwrap().model.len(), count);
+        s.redo().unwrap();
+    }
+    let count = s.doc().unwrap().model.iter().filter(|e| e.common.layer == "Markup").count();
+    for format in ["dxf", "dwg"] {
+        let report = s.execute("export", &json!({"format":format})).unwrap();
+        let bytes = base64_decode(report["data"].as_str().unwrap()).unwrap();
+        let drawing = cadcraft_io::read(&bytes, &format!("review.{format}")).unwrap();
+        assert_eq!(drawing.model.iter().filter(|e| e.common.layer == "Markup").count(), count, "{format}");
+        assert_eq!(drawing.model.iter().filter(|e| e.common.layer == "Walls").count(), 1);
+    }
+}

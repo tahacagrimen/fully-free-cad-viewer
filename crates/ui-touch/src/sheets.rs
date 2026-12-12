@@ -29,7 +29,12 @@ pub(crate) fn layers(app: &mut CadApp, ctx: &egui::Context, safe: egui::Rect) ->
                 .iter()
                 .map(|l| {
                     let rgb = l.color.resolve(cadcraft_color::Color::Index(7), cadcraft_color::Color::Index(7));
-                    Row { current: l.name.eq_ignore_ascii_case(&current), name: l.name.clone(), visible: l.on && !l.frozen, color: egui::Color32::from_rgb(rgb.0, rgb.1, rgb.2) }
+                    Row {
+                        current: l.name.eq_ignore_ascii_case(&current),
+                        name: l.name.clone(),
+                        visible: l.on && !l.frozen,
+                        color: egui::Color32::from_rgb(rgb.0, rgb.1, rgb.2),
+                    }
                 })
                 .collect()
         })
@@ -47,7 +52,9 @@ pub(crate) fn layers(app: &mut CadApp, ctx: &egui::Context, safe: egui::Rect) ->
         "Layers",
         |ui| {
             show_all = widgets::chip(ui, "Show all").clicked();
-            if can_restore { previous = widgets::chip(ui, "Previous").clicked(); }
+            if can_restore {
+                previous = widgets::chip(ui, "Previous").clicked();
+            }
         },
         |ui| {
             let summary = t("{shown} of {total} shown").replace("{shown}", &shown.to_string()).replace("{total}", &rows.len().to_string());
@@ -80,7 +87,9 @@ pub(crate) fn layers(app: &mut CadApp, ctx: &egui::Context, safe: egui::Rect) ->
             });
         },
     );
-    if previous { run(app, "layerp", serde_json::json!({})); }
+    if previous {
+        run(app, "layerp", serde_json::json!({}));
+    }
     if let Some((id, name)) = action {
         run(app, id, serde_json::json!({"name": name}));
     }
@@ -88,7 +97,11 @@ pub(crate) fn layers(app: &mut CadApp, ctx: &egui::Context, safe: egui::Rect) ->
         run(app, "layon", serde_json::json!({"thaw": true}));
     }
     if let Some(row) = toggled {
-        let params = if row.visible { serde_json::json!({"name": row.name, "on": false}) } else { serde_json::json!({"name": row.name, "on": true, "frozen": false}) };
+        let params = if row.visible {
+            serde_json::json!({"name": row.name, "on": false})
+        } else {
+            serde_json::json!({"name": row.name, "on": true, "frozen": false})
+        };
         run(app, "layer.set", params);
     }
     keep
@@ -98,7 +111,8 @@ pub(crate) fn layers(app: &mut CadApp, ctx: &egui::Context, safe: egui::Rect) ->
 pub(crate) fn layouts(app: &mut CadApp, ctx: &egui::Context, safe: egui::Rect, bookmarks: &mut crate::bookmarks::Bookmarks) -> bool {
     let tokens = Tokens::get();
     let current = app.session.state().map(|d| d.space.clone()).unwrap_or_default();
-    let mut names: Vec<(String, i64)> = app.session.doc().map(|d| d.layouts.iter().map(|l| (l.name.clone(), i64::from(l.tab_order))).collect()).unwrap_or_default();
+    let mut names: Vec<(String, i64)> =
+        app.session.doc().map(|d| d.layouts.iter().map(|l| (l.name.clone(), i64::from(l.tab_order))).collect()).unwrap_or_default();
     names.sort_by_key(|(_, order)| *order);
     let mut pick: Option<String> = None;
     let mut restored = false;
@@ -110,7 +124,9 @@ pub(crate) fn layouts(app: &mut CadApp, ctx: &egui::Context, safe: egui::Rect, b
         |_| {},
         |ui| {
             egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-                ui.collapsing(t("Bookmarks"), |ui| { restored = bookmarks.show(app, ui); });
+                ui.collapsing(t("Bookmarks"), |ui| {
+                    restored = bookmarks.show(app, ui);
+                });
                 let model = matches!(current, cadcraft_doc::Space::Model);
                 if choice(ui, &tokens, t("Model"), model) {
                     pick = Some("Model".into());
@@ -124,7 +140,9 @@ pub(crate) fn layouts(app: &mut CadApp, ctx: &egui::Context, safe: egui::Rect, b
             });
         },
     );
-    if restored { return false; }
+    if restored {
+        return false;
+    }
     if let Some(name) = pick {
         run(app, "layout.set", serde_json::json!({"name": name}));
         keep = false;
@@ -146,7 +164,13 @@ fn choice(ui: &mut egui::Ui, tokens: &Tokens, label: &str, current: bool) -> boo
 
 /// Display options: the grid and a white or dark drawing background. Returns false when it
 /// should close.
-pub(crate) fn more(app: &mut CadApp, ctx: &egui::Context, safe: egui::Rect, counts: &mut Option<Result<serde_json::Value, String>>) -> bool {
+pub(crate) fn more(
+    app: &mut CadApp,
+    ctx: &egui::Context,
+    safe: egui::Rect,
+    counts: &mut Option<Result<serde_json::Value, String>>,
+    tool: &mut Option<crate::Tool>,
+) -> bool {
     let grid = app.session.settings.gridmode;
     let white = app.options.model_background == Some(egui::Color32::WHITE);
     let (mut toggle_grid, mut toggle_white) = (false, false);
@@ -165,6 +189,11 @@ pub(crate) fn more(app: &mut CadApp, ctx: &egui::Context, safe: egui::Rect, coun
                             run(app, command, serde_json::json!({}));
                             *counts = None;
                         }
+                    }
+                });
+                ui.horizontal_wrapped(|ui| {
+                    if widgets::chip(ui, "Markup").clicked() {
+                        *tool = Some(crate::Tool::Markup);
                     }
                 });
                 toggle_grid = widgets::switch_row(ui, "Grid", grid);
@@ -186,7 +215,9 @@ pub(crate) fn more(app: &mut CadApp, ctx: &egui::Context, safe: egui::Rect, coun
                             }
                         }
                     }
-                    Some(Err(error)) => { ui.label(error); }
+                    Some(Err(error)) => {
+                        ui.label(error);
+                    }
                     None => {}
                 }
             });

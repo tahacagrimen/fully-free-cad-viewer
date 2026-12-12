@@ -17,11 +17,12 @@
 //! "show the system file picker", for it to carry out.
 
 mod bookmarks;
+mod drafting;
 mod files;
 mod gestures;
 mod measure;
-mod search;
 mod save;
+mod search;
 mod sheets;
 mod widgets;
 
@@ -61,6 +62,7 @@ enum Sheet {
 enum Tool {
     /// Takes taps on the drawing.
     Measure,
+    Markup,
     /// The search bar.
     Find,
 }
@@ -71,6 +73,7 @@ pub struct TouchUi {
     tool: Option<Tool>,
     measure: measure::Measure,
     search: search::Search,
+    drafting: drafting::Drafting,
     bookmarks: bookmarks::Bookmarks,
     counts: Option<Result<serde_json::Value, String>>,
     save: save::Save,
@@ -90,6 +93,7 @@ impl TouchUi {
             tool: None,
             measure: measure::Measure::default(),
             search: search::Search::default(),
+            drafting: drafting::Drafting::default(),
             bookmarks: bookmarks::Bookmarks::default(),
             counts: None,
             save: save::Save::default(),
@@ -170,9 +174,7 @@ impl TouchUi {
             self.confirm_close = false;
             self.sheet = None;
             self.counts = None;
-            if self.tool == Some(Tool::Find) {
-                self.tool = None;
-            }
+            self.tool = None;
             self.shown = shown;
         }
         let mut over_canvas = Vec::new();
@@ -193,6 +195,19 @@ impl TouchUi {
                         ctx.request_repaint_after(std::time::Duration::from_millis(50));
                     }
                 }
+                Some(Tool::Markup) => {
+                    for tap in taps {
+                        self.drafting.tap(app, tap.at);
+                    }
+                    let (rect, keep) = self.drafting.show(app, &ctx);
+                    over_canvas.extend(rect);
+                    if egui::Popup::is_any_open(&ctx) {
+                        over_canvas.extend(app.canvas.rect);
+                    }
+                    if !keep {
+                        self.tool = None;
+                    }
+                }
                 Some(Tool::Find) => {
                     let (rect, keep) = self.search.show(app, &ctx);
                     over_canvas.extend(rect);
@@ -204,13 +219,16 @@ impl TouchUi {
             }
             if let Some(sheet) = self.sheet {
                 let background = app.options.model_background;
+                let mut new_tool = None;
                 let keep = match sheet {
                     Sheet::Layers => sheets::layers(app, &ctx, safe),
                     Sheet::Layouts => sheets::layouts(app, &ctx, safe, &mut self.bookmarks),
                     Sheet::Save => self.save.show(app, &ctx, safe, self.drawings.dir.as_deref()),
-                    Sheet::More => sheets::more(app, &ctx, safe, &mut self.counts),
+                    Sheet::More => sheets::more(app, &ctx, safe, &mut self.counts, &mut new_tool),
                 };
-                if !keep {
+                if let Some(tool) = new_tool {
+                    self.switch_tool(app, tool);
+                } else if !keep {
                     self.sheet = None;
                 }
                 if app.options.model_background != background {
@@ -230,9 +248,13 @@ impl TouchUi {
                     close_current(app);
                     ui.close();
                 }
-                if widgets::chip(ui, "Keep editing").clicked() { ui.close(); }
+                if widgets::chip(ui, "Keep editing").clicked() {
+                    ui.close();
+                }
             });
-            if modal.should_close() { self.confirm_close = false; }
+            if modal.should_close() {
+                self.confirm_close = false;
+            }
         }
         self.gestures.set_over_canvas(over_canvas);
         if let Some(error) = app.take_open_error() {
@@ -305,6 +327,9 @@ impl TouchUi {
         self.measure.clear();
         self.sheet = None;
         self.tool = on.then_some(tool);
+        if tool == Tool::Markup {
+            self.drafting.start();
+        }
         if self.tool == Some(Tool::Find) {
             self.search.open();
         }
