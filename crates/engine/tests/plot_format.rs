@@ -28,8 +28,13 @@ fn the_extension_picks_png_svg_or_pdf() {
     let mut s = session();
     let dir = std::env::temp_dir().join(format!("cadcraft-plot-format-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let cases: [(&str, &[u8], &str); 4] =
-        [("a.png", b"\x89PNG\r", "png"), ("b.svg", b"<svg ", "svg"), ("c.pdf", b"%PDF-", "pdf"), ("D.PNG", b"\x89PNG\r", "png")];
+    let cases: [(&str, &[u8], &str); 5] = [
+        ("a.png", b"\x89PNG\r", "png"),
+        ("b.svg", b"<svg ", "svg"),
+        ("c.pdf", b"%PDF-", "pdf"),
+        ("D.PNG", b"\x89PNG\r", "png"),
+        ("sheet.JPEG", b"\xff\xd8\xff\xe0\x00", "jpg"),
+    ];
     for (name, head, format) in cases {
         let out = dir.join(name);
         let r = s.execute("plot", &json!({ "path": out.to_string_lossy(), "layout": "Model" })).unwrap();

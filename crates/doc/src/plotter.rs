@@ -28,6 +28,7 @@ pub enum PlotOutput {
     #[default]
     Pdf,
     Png,
+    Jpeg,
     Svg,
 }
 
@@ -36,6 +37,7 @@ impl PlotOutput {
         match self {
             PlotOutput::Pdf => "pdf",
             PlotOutput::Png => "png",
+            PlotOutput::Jpeg => "jpg",
             PlotOutput::Svg => "svg",
         }
     }
@@ -44,6 +46,7 @@ impl PlotOutput {
         match s.trim().to_ascii_lowercase().as_str() {
             "pdf" => Some(PlotOutput::Pdf),
             "png" => Some(PlotOutput::Png),
+            "jpg" | "jpeg" => Some(PlotOutput::Jpeg),
             "svg" => Some(PlotOutput::Svg),
             _ => None,
         }

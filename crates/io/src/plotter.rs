@@ -50,7 +50,8 @@ pub fn plot_noted(d: &Drawing, space: &Space, opts: &Value) -> Result<(Vec<u8>, 
     };
     let (bytes, undashed) = match opts.get("output").and_then(Value::as_str).map(str::to_ascii_lowercase).as_deref() {
         None | Some("pdf") => pdf::plot_noted(d, space, opts)?,
-        Some("png") => png(d, space, opts)?,
+        Some("png") => raster_plot(d, space, opts, false)?,
+        Some("jpg" | "jpeg") => raster_plot(d, space, opts, true)?,
         Some("svg") => svg(d, space, opts)?,
         Some(other) => return Err(IoError::Unsupported(other.to_string())),
     };
@@ -70,7 +71,7 @@ fn fit_scale(b: &Bounds2, sheet: &Sheet, o: &PdfOptions) -> f64 {
 }
 
 /// The PNG plot and the dashed runs it drew continuous because of a dash limit.
-fn png(d: &Drawing, space: &Space, opts: &Value) -> Result<(Vec<u8>, usize)> {
+fn raster_plot(d: &Drawing, space: &Space, opts: &Value, jpeg: bool) -> Result<(Vec<u8>, usize)> {
     let o = pdf::with_saved_setup(d, space, &PdfOptions::from_json(opts));
     let (sheet, page) = sheet(d, space, &o)?;
     let dpi = opts.get("resolution").and_then(Value::as_f64).filter(|r| r.is_finite()).unwrap_or(300.0).clamp(50.0, 2400.0);
@@ -126,8 +127,20 @@ fn png(d: &Drawing, space: &Space, opts: &Value) -> Result<(Vec<u8>, usize)> {
         let area = pdf::plot_area(&sheet.printable, window.as_ref().map(|w| (w, from, s, to)));
         raster::blank_outside_printable(&mut pm, &area, k);
     }
-    let png = raster::encode_png(&pm).ok_or_else(|| IoError::Format("render failed".into()))?;
-    Ok((png, list.undashed))
+    let bytes = if jpeg {
+        // The sheet was composited on opaque paper, so its RGB channels are final.
+        let mut pixels = pm.take();
+        let n = pixels.len() / 4;
+        for i in 0..n {
+            pixels.copy_within(i * 4..i * 4 + 3, i * 3);
+        }
+        pixels.truncate(n * 3);
+        craft_image_codecs::web::encode_jpeg_rgb8(width, height, &pixels, 90, false, false, None, Some((dpi * shrink) as f32), None, None)
+            .map_err(|e| IoError::Format(e.to_string()))?
+    } else {
+        raster::encode_png(&pm).ok_or_else(|| IoError::Format("render failed".into()))?
+    };
+    Ok((bytes, list.undashed))
 }
 
 /// The SVG plot and the dashed runs it drew continuous because of a dash limit.

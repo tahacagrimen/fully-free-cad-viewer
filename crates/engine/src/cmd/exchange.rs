@@ -103,6 +103,7 @@ pub(super) fn deliver_file(cmd: &str, path: &str, bytes: &[u8], hook: Option<sup
     let mime = match extension(&name).as_str() {
         "svg" => "image/svg+xml",
         "png" => "image/png",
+        "jpg" | "jpeg" => "image/jpeg",
         "pdf" => "application/pdf",
         _ => "application/octet-stream",
     };

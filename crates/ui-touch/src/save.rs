@@ -12,6 +12,9 @@ pub(super) struct Save {
     stem: String,
     dwg: bool,
     version: Option<u16>,
+    plot_format: usize,
+    paper: usize,
+    landscape: bool,
     message: Option<String>,
 }
 
@@ -24,67 +27,99 @@ impl Save {
         self.dwg = path.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("dwg"));
         self.message = None;
         self.version = None;
+        self.paper = 4;
     }
 
     pub(super) fn show(&mut self, app: &mut CadApp, ctx: &egui::Context, safe: egui::Rect, dir: Option<&Path>) -> bool {
         let writable = app.session.try_state().and_then(|s| s.path.as_deref()).is_some_and(|path| dir.is_some() && Path::new(path).parent() == dir);
-        widgets::sheet(ctx, "touch_save", safe, "Save drawing", |_| {}, |ui| {
-            egui::ScrollArea::vertical().show(ui, |ui| {
-                if writable && widgets::chip(ui, "Save").clicked() {
-                    self.message = Some(match app.run("qsave", json!({})) {
-                        Ok(report) => summary(t("Drawing saved."), &report),
-                        Err(e) => e,
-                    });
-                }
-                let label = ui.label(t("Copy name"));
-                ui.text_edit_singleline(&mut self.stem).labelled_by(label.id);
-                ui.horizontal_wrapped(|ui| {
-                    for (dwg, label) in [(false, "DXF"), (true, "DWG")] {
-                        if widgets::segment(ui, label, self.dwg == dwg).clicked() { self.dwg = dwg; }
+        widgets::sheet(
+            ctx,
+            "touch_save",
+            safe,
+            "Save drawing",
+            |_| {},
+            |ui| {
+                egui::ScrollArea::vertical().show(ui, |ui| {
+                    if writable && widgets::chip(ui, "Save").clicked() {
+                        self.message = Some(match app.run("qsave", json!({})) {
+                            Ok(report) => summary(t("Drawing saved."), &report),
+                            Err(e) => e,
+                        });
                     }
-                });
-                if self.dwg {
-                    egui::ComboBox::from_label(t("DWG version"))
-                        .selected_text(self.version.map(|v| v.to_string()).unwrap_or_else(|| t("Drawing version").into()))
-                        .show_ui(ui, |ui| {
-                            ui.selectable_value(&mut self.version, None, t("Drawing version"));
-                            for version in [2000, 2004, 2007, 2010, 2013, 2018] {
-                                ui.selectable_value(&mut self.version, Some(version), version.to_string());
+                    let label = ui.label(t("Copy name"));
+                    ui.text_edit_singleline(&mut self.stem).labelled_by(label.id);
+                    ui.horizontal_wrapped(|ui| {
+                        for (dwg, label) in [(false, "DXF"), (true, "DWG")] {
+                            if widgets::segment(ui, label, self.dwg == dwg).clicked() {
+                                self.dwg = dwg;
+                            }
+                        }
+                    });
+                    if self.dwg {
+                        egui::ComboBox::from_label(t("DWG version"))
+                            .selected_text(self.version.map(|v| v.to_string()).unwrap_or_else(|| t("Drawing version").into()))
+                            .show_ui(ui, |ui| {
+                                ui.selectable_value(&mut self.version, None, t("Drawing version"));
+                                for version in [2000, 2004, 2007, 2010, 2013, 2018] {
+                                    ui.selectable_value(&mut self.version, Some(version), version.to_string());
+                                }
+                            });
+                    }
+                    if widgets::chip(ui, "Save a copy").clicked() {
+                        self.message = Some(self.copy(app, dir).unwrap_or_else(|e| e));
+                    }
+                    ui.collapsing(t("Export sheet"), |ui| {
+                        ui.horizontal_wrapped(|ui| {
+                            for (i, label) in ["PDF", "PNG", "JPG"].iter().enumerate() {
+                                if widgets::segment(ui, label, self.plot_format == i).clicked() {
+                                    self.plot_format = i;
+                                }
                             }
                         });
-                }
-                if widgets::chip(ui, "Save a copy").clicked() {
-                    self.message = Some(self.copy(app, dir).unwrap_or_else(|e| e));
-                }
-                if let Some(message) = &self.message {
-                    let label = ui.label(message);
-                    ctx.accesskit_node_builder(label.id, |n| n.set_live(egui::accesskit::Live::Polite));
-                }
-            });
-        })
+                        ui.horizontal_wrapped(|ui| {
+                            for (i, label) in ["A0", "A1", "A2", "A3", "A4"].iter().enumerate() {
+                                if widgets::segment(ui, label, self.paper == i).clicked() {
+                                    self.paper = i;
+                                }
+                            }
+                        });
+                        ui.checkbox(&mut self.landscape, t("Landscape"));
+                        if widgets::chip(ui, "Export").clicked() {
+                            self.message = Some(self.export(app, dir).unwrap_or_else(|e| e));
+                        }
+                    });
+                    if let Some(message) = &self.message {
+                        let label = ui.label(message);
+                        ctx.accesskit_node_builder(label.id, |n| n.set_live(egui::accesskit::Live::Polite));
+                    }
+                });
+            },
+        )
     }
 
-    fn copy(&self, app: &mut CadApp, dir: Option<&Path>) -> Result<String, String> {
-        let dir = dir.ok_or_else(|| t("Drawings folder unavailable.").to_owned())?;
-        let stem = self.stem.trim();
-        if Path::new(stem).file_name().and_then(|n| n.to_str()) != Some(stem) || stem.starts_with('.') {
-            return Err(t("Enter a file name without a folder.").to_owned());
-        }
-        let name = format!("{stem}.{}", if self.dwg { "dwg" } else { "dxf" });
-        let target = dir.join(&name);
-        // Encode with the registered export command, keeping the open document and its
-        // undo history intact. Publish only the finished file without replacing another entry.
-        let work = tempfile::tempdir_in(dir).map_err(|e| e.to_string())?;
-        let path = work.path().join(&name);
-        let mut params = json!({"path": path});
-        if self.dwg && let Some(version) = self.version {
+    fn copy(&mut self, app: &mut CadApp, dir: Option<&Path>) -> Result<String, String> {
+        let mut params = json!({});
+        if self.dwg
+            && let Some(version) = self.version
+        {
             params["version"] = json!(version);
         }
-        let report = app.run("export", params)?;
-        std::fs::hard_link(&path, &target).map_err(|e| {
-            if e.kind() == std::io::ErrorKind::AlreadyExists { t("A drawing already has that name.").into() } else { e.to_string() }
+        self.write(app, dir, if self.dwg { "dwg" } else { "dxf" }, "export", params)
+    }
+
+    fn export(&mut self, app: &mut CadApp, dir: Option<&Path>) -> Result<String, String> {
+        let (format, device) = [("pdf", "CADCraft PDF"), ("png", "CADCraft PNG"), ("jpg", "CADCraft JPEG")][self.plot_format];
+        self.write(app, dir, format, "plot", json!({"device":device,"paper":format!("A{}",self.paper),"landscape":self.landscape,"fit":true}))
+    }
+
+    fn write(&mut self, app: &mut CadApp, dir: Option<&Path>, ext: &str, cmd: &str, mut params: Value) -> Result<String, String> {
+        let dir = dir.ok_or_else(|| t("Drawings folder unavailable.").to_owned())?;
+        let (path, report) = crate::output::create(dir, &self.stem, ext, |path| {
+            params["path"] = json!(path);
+            app.run(cmd, params)
         })?;
-        Ok(summary(&t("Saved {name}.").replace("{name}", &name), &report))
+        let message = t("Saved {name}.").replace("{name}", &path.file_name().unwrap_or_default().to_string_lossy());
+        Ok(summary(&message, &report))
     }
 }
 
@@ -94,7 +129,10 @@ fn summary(message: &str, report: &Value) -> String {
         lines.extend(warnings.iter().filter_map(Value::as_str).map(str::to_owned));
     }
     if let Some(lost) = report["notSaved"].as_object().filter(|m| !m.is_empty()) {
-        lines.push(t("Objects omitted from this file: {objects}").replace("{objects}", &lost.iter().map(|(k,v)| format!("{k} ({v})")).collect::<Vec<_>>().join(", ")));
+        lines.push(
+            t("Objects omitted from this file: {objects}")
+                .replace("{objects}", &lost.iter().map(|(k, v)| format!("{k} ({v})")).collect::<Vec<_>>().join(", ")),
+        );
     }
     lines.join("\n")
 }
