@@ -9,7 +9,6 @@
 use std::path::{Path, PathBuf};
 
 pub(crate) mod fonts;
-
 #[cfg(target_os = "ios")]
 mod ios_picker;
 #[cfg(target_os = "ios")]
@@ -62,6 +61,20 @@ pub fn pick_files(ctx: &egui::Context) {
     log::warn!("no file picker on this platform ({ctx:?})");
 }
 
+pub fn receive_urls(ctx: &egui::Context) {
+    #[cfg(target_os = "ios")]
+    ios_picker::receive_urls(ctx);
+    #[cfg(not(target_os = "ios"))]
+    let _ = ctx;
+}
+
+pub fn take_shared() -> Vec<Result<PathBuf, String>> {
+    #[cfg(target_os = "ios")]
+    return ios_picker::take_shared();
+    #[cfg(not(target_os = "ios"))]
+    Vec::new()
+}
+
 /// Files picked since the last call (temporary copies the system made for the app).
 pub fn take_picked() -> Vec<PathBuf> {
     #[cfg(target_os = "ios")]
@@ -71,20 +84,14 @@ pub fn take_picked() -> Vec<PathBuf> {
 }
 
 /// Drawings other apps handed over since the last call, moved from `Documents/Inbox` into
-/// `Documents`. Other files in the inbox are deleted: the app can't open them.
+/// `Documents`. Only supported drawings are consumed.
 pub fn take_inbox(documents: &Path) -> Vec<PathBuf> {
     let inbox = documents.join("Inbox");
     let Ok(read) = std::fs::read_dir(&inbox) else { return Vec::new() };
     let mut moved = Vec::new();
     for entry in read.flatten() {
         let path = entry.path();
-        if !path.is_file() {
-            continue;
-        }
-        if !cadcraft_ui_touch::is_drawing(&path) {
-            if let Err(e) = std::fs::remove_file(&path) {
-                log::warn!("inbox: can't remove {}: {e}", path.display());
-            }
+        if !path.is_file() || !cadcraft_ui_touch::is_drawing(&path) {
             continue;
         }
         match import(&path, documents, true) {
@@ -99,24 +106,25 @@ pub fn take_inbox(documents: &Path) -> Vec<PathBuf> {
 /// yet, and return the new path.
 pub fn import(from: &Path, documents: &Path, take: bool) -> Result<PathBuf, String> {
     let name = from.file_name().ok_or_else(|| format!("{} has no file name", from.display()))?;
-    let to = free_name(documents, Path::new(name));
-    let done = if take { std::fs::rename(from, &to).or_else(|_| std::fs::copy(from, &to).map(|_| ())) } else { std::fs::copy(from, &to).map(|_| ()) };
-    done.map_err(|e| format!("can't copy {} to {}: {e}", from.display(), to.display()))?;
-    if take {
-        let _ = std::fs::remove_file(from);
+    // Prepare a complete copy before publishing a name in Documents. An import from
+    // Files may race another import or the Files app itself.
+    let mut staged = tempfile::NamedTempFile::new_in(documents).map_err(|e| e.to_string())?;
+    std::fs::copy(from, staged.path()).map_err(|e| e.to_string())?;
+    let name = Path::new(name);
+    let stem = name.file_stem().unwrap_or_default().to_string_lossy();
+    let extension = name.extension().map(|e| format!(".{}", e.to_string_lossy())).unwrap_or_default();
+    for n in 1..=10_000 {
+        let to = if n == 1 { documents.join(name) } else { documents.join(format!("{stem} {n}{extension}")) };
+        match staged.persist_noclobber(&to) {
+            Ok(_) => {
+                if take { let _ = std::fs::remove_file(from); }
+                return Ok(to);
+            }
+            Err(e) if e.error.kind() == std::io::ErrorKind::AlreadyExists => staged = e.file,
+            Err(e) => return Err(e.error.to_string()),
+        }
     }
-    Ok(to)
-}
-
-/// `dir/name`, or `dir/name 2.ext`, `dir/name 3.ext` … when that is taken.
-fn free_name(dir: &Path, name: &Path) -> PathBuf {
-    let first = dir.join(name);
-    if !first.exists() {
-        return first;
-    }
-    let stem = name.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
-    let ext = name.extension().map(|e| format!(".{}", e.to_string_lossy())).unwrap_or_default();
-    (2..10_000).map(|n| dir.join(format!("{stem} {n}{ext}"))).find(|p| !p.exists()).unwrap_or(first)
+    Err("Too many drawings with the same name.".into())
 }
 
 #[cfg(test)]

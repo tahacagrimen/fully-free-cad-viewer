@@ -49,7 +49,7 @@
 	<key>UIFileSharingEnabled</key>
 	<true/>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
-	<false/>
+	<true/>
 
 	<!-- Drawing formats the app opens: it appears in "Open in…" and the share sheet for them. -->
 	<key>CFBundleDocumentTypes</key>

@@ -62,6 +62,12 @@ impl Shell {
             self.touch.drawings.error = None;
             self.touch.drawings.notice = None;
         }
+        for shared in platform::take_shared() {
+            match shared {
+                Ok(path) => arrived.push(path),
+                Err(e) => self.touch.drawings.error = Some(e),
+            }
+        }
         for picked in picked_files {
             if platform::fonts::is_font(&picked) {
                 match platform::fonts::install(&picked) {
@@ -195,6 +201,7 @@ fn run() -> eframe::Result {
             }
             // After the saved preferences, which may name panels the touch screens hide.
             TouchUi::prepare(&mut cad);
+            platform::receive_urls(&cc.egui_ctx);
             platform::fonts::restore();
             let documents = platform::documents_dir();
             let touch = TouchUi::new(Drawings::new(documents.clone(), platform::bundled_sample()));
