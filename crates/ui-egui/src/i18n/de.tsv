@@ -1090,3 +1090,141 @@
 
 # ArtCraft feature naming
 	Additional Tools	Zusätzliche Werkzeuge
+
+# CAD Free View mobile additions. Original translations of the mobile UI.
+	1 drawing on this device	1 Zeichnung auf diesem Gerät
+	{n} drawings on this device	{n} Zeichnungen auf diesem Gerät
+	A file already has that name.	Eine Datei mit diesem Namen ist bereits vorhanden.
+	A floor plan to try the app with	Ein Grundriss zum Ausprobieren
+	Add a measurement first.	Fügen Sie zuerst eine Messung hinzu.
+	Add measurement	Messung hinzufügen
+	Angle (degrees)	Winkel (Grad)
+	Applied.	Angewendet.
+	Arrow	Pfeil
+	Back to drawings	Zurück zu Zeichnungen
+	Block references in this space: {n}	Blockreferenzen in diesem Bereich: {n}
+	Bookmark added.	Lesezeichen hinzugefügt.
+	Bookmark name	Name des Lesezeichens
+	Bookmark this view	Ansicht als Lesezeichen speichern
+	Bookmarks	Lesezeichen
+	Calibration applied.	Maßstab kalibriert.
+	Choose an editing tool.	Wählen Sie ein Bearbeitungswerkzeug.
+	Close drawing with unsaved changes?	Zeichnung mit ungespeicherten Änderungen schließen?
+	Close search	Suche schließen
+	Copy name	Name der Kopie
+	Could not measure	Messung fehlgeschlagen
+	Could not measure the object.	Objekt konnte nicht gemessen werden.
+	Count blocks	Blöcke zählen
+	Counts are partial because the nesting limit was reached.	Zählung unvollständig. Verschachtelungstiefe erreicht.
+	DWG version	DWG-Version
+	Decimal places	Dezimalstellen
+	Delete drawing?	Zeichnung löschen?
+	Discard changes	Änderungen verwerfen
+	Done	Fertig
+	Draw a stroke with one finger.	Zeichnen Sie mit einem Finger.
+	Drawing	Zeichnung
+	Drawing saved.	Zeichnung gespeichert.
+	Drawing version	Zeichnungsversion
+	Drawings	Zeichnungen
+	Drawings folder unavailable.	Zeichnungsordner nicht verfügbar.
+	Edit objects	Objekte bearbeiten
+	Enter a file name without a folder.	Geben Sie einen Dateinamen ohne Ordner an.
+	Enter a note and tap its position.	Notiz eingeben und Position antippen.
+	Enter a note and tap the arrow tip.	Notiz eingeben und Pfeilspitze antippen.
+	Enter a note first.	Geben Sie zuerst eine Notiz ein.
+	Enter a valid distance.	Geben Sie einen gültigen Abstand ein.
+	Export CSV	CSV exportieren
+	Export PDF	PDF exportieren
+	Export sheet	Blatt exportieren
+	File name	Dateiname
+	Find	Suchen
+	Find text in the drawing	Text in der Zeichnung suchen
+	Hold to aim with the magnifier; points snap to ends, middles and centres.	Gedrückt halten für die Lupe. Punkte rasten an Enden, Mittelpunkten und Zentren ein.
+	Keep editing	Weiter bearbeiten
+	Known length	Bekannte Länge
+	Make current	Aktuell setzen
+	Manage	Verwalten
+	Markup	Markierung
+	Measure a nonzero length and enter its known length.	Messen Sie eine positive Länge und geben Sie ihren bekannten Wert ein.
+	Measure the length of a line, arc or polyline.	Länge einer Linie, eines Bogens oder einer Polylinie messen.
+	Measurement list	Messliste
+	Measurements	Messungen
+	Modified	Geändert
+	More	Mehr
+	Next match	Nächster Treffer
+	No drawings yet	Noch keine Zeichnungen
+	No object at this point.	Hier ist kein Objekt.
+	No recently opened drawings.	Keine zuletzt geöffneten Zeichnungen.
+	No snap point nearby	Kein Fangpunkt in der Nähe
+	No text matches.	Keine Texttreffer.
+	Note	Notiz
+	Objects omitted from this file: {objects}	Ausgelassene Objekte: {objects}
+	On My iPhone	Auf meinem iPhone
+	Open a DWG or DXF drawing from Files. You can also choose its SHX fonts.	DWG- oder DXF-Zeichnung aus Dateien öffnen. Sie können auch SHX-Schriften auswählen.
+	Open from Files…	Aus Dateien öffnen…
+	Opening ...	Öffnen ...
+	Pick a different point to define the angle.	Anderen Punkt für den Winkel wählen.
+	Points	Punkte
+	Previous match	Vorheriger Treffer
+	Rename drawing	Zeichnung umbenennen
+	Replace all	Alle ersetzen
+	Replace in object	Im Objekt ersetzen
+	Replace text	Text ersetzen
+	Replaced {n} occurrences. Locked objects skipped: {locked}.	{n} Treffer ersetzt. Gesperrte Objekte übersprungen: {locked}.
+	Report name	Berichtsname
+	Reset scale	Maßstab zurücksetzen
+	Revision cloud	Revisionswolke
+	Sample drawing	Beispielzeichnung
+	Samples	Beispiele
+	Save a copy	Kopie speichern
+	Save drawing	Zeichnung speichern
+	Saved {name}.	{name} gespeichert.
+	Scale and precision	Maßstab und Genauigkeit
+	Scale factor: {factor}	Maßstabsfaktor: {factor}
+	Share file	Datei teilen
+	Show all	Alle anzeigen
+	Show only	Nur diese anzeigen
+	Snapped	Gefangen
+	Start over	Neu beginnen
+	Tap a boundary object.	Grenzobjekt antippen.
+	Tap a point on the first ray	Punkt auf dem ersten Schenkel antippen
+	Tap a point on the second ray	Punkt auf dem zweiten Schenkel antippen
+	Tap an object	Objekt antippen
+	Tap another object to measure its length.	Weiteres Objekt antippen, um die Länge zu messen.
+	Tap the angle vertex	Scheitelpunkt antippen
+	Tap the end to extend.	Zu verlängerndes Ende antippen.
+	Tap the first object near the end to keep.	Erstes Objekt nahe dem zu behaltenden Ende antippen.
+	Tap the first point	Ersten Punkt antippen
+	Tap the first point.	Ersten Punkt antippen.
+	Tap the next corner	Nächste Ecke antippen
+	Tap the note position.	Position der Notiz antippen.
+	Tap the object to offset.	Zu versetzendes Objekt antippen.
+	Tap the portion to remove.	Zu entfernenden Teil antippen.
+	Tap the second object near the end to keep.	Zweites Objekt nahe dem zu behaltenden Ende antippen.
+	Tap the second point	Zweiten Punkt antippen
+	Tap the second point.	Zweiten Punkt antippen.
+	Tap the side for the new object.	Auf die Seite des neuen Objekts tippen.
+	This value is too large to export.	Dieser Wert ist zu groß für den Export.
+	White background	Weißer Hintergrund
+	copy	Kopie
+	Installed font: {name}	Installierte Schrift: {name}
+	Could not open the print dialog.	Druckdialog konnte nicht geöffnet werden.
+	Printing is unavailable for this file.	Drucken für diese Datei nicht verfügbar.
+	File unavailable.	Datei nicht verfügbar.
+	Interface language	Oberflächensprache
+	System language	Systemsprache
+	Fit	Einpassen
+	Grid	Raster
+	Landscape	Querformat
+	Layouts	Layouts
+	Perimeter	Umfang
+	Rename	Umbenennen
+	Zoom in	Vergrößern
+	Zoom out	Verkleinern
+	Choose an SHX font file.	SHX-Schriftdatei wählen.
+	Documents folder unavailable.	Dokumentordner nicht verfügbar.
+	Font folder unavailable.	Schriftordner nicht verfügbar.
+	No window available.	Kein Fenster verfügbar.
+	Missing drawing name.	Zeichnungsname fehlt.
+	This SHX contains shapes instead of a text font.	Die SHX-Datei enthält Formen. Wählen Sie eine Schriftdatei.
+	Too many drawings with the same name.	Zu viele gleichnamige Zeichnungen.

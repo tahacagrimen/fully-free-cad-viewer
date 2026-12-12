@@ -5,7 +5,14 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleLocalizations</key>
-	<array><string>en</string><string>tr</string></array>
+	<array>
+		<string>en</string>
+		<string>tr</string>
+		<string>de</string>
+		<string>it</string>
+		<string>es</string>
+		<string>fr</string>
+	</array>
 	<key>CFBundleIdentifier</key>
 	<string>$(BUNDLE_ID)</string>
 	<key>CFBundleName</key>

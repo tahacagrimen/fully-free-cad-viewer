@@ -1070,3 +1070,142 @@
 
 # ArtCraft feature naming
 	Additional Tools	Outils supplémentaires
+
+# CAD Free View mobile additions. Original translations of the mobile UI.
+	1 drawing on this device	1 dessin sur cet appareil
+	{n} drawings on this device	{n} dessins sur cet appareil
+	A file already has that name.	Un fichier porte déjà ce nom.
+	A floor plan to try the app with	Un plan pour essayer l’app
+	Add a measurement first.	Ajoutez d’abord une mesure.
+	Add measurement	Ajouter une mesure
+	Angle (degrees)	Angle (degrés)
+	Applied.	Appliqué.
+	Arrow	Flèche
+	Back to drawings	Retour aux dessins
+	Block references in this space: {n}	Références de bloc dans cet espace : {n}
+	Bookmark added.	Signet ajouté.
+	Bookmark name	Nom du signet
+	Bookmark this view	Ajouter cette vue aux signets
+	Bookmarks	Signets
+	Calibration applied.	Échelle étalonnée.
+	Choose an editing tool.	Choisissez un outil de modification.
+	Close drawing with unsaved changes?	Fermer le dessin avec des modifications non enregistrées ?
+	Close search	Fermer la recherche
+	Copy name	Nom de la copie
+	Could not measure	Mesure impossible
+	Could not measure the object.	Impossible de mesurer l’objet.
+	Count blocks	Compter les blocs
+	Counts are partial because the nesting limit was reached.	Décompte partiel. Limite d’imbrication atteinte.
+	DWG version	Version DWG
+	Decimal places	Décimales
+	Delete drawing?	Supprimer le dessin ?
+	Discard changes	Ignorer les modifications
+	Done	Terminé
+	Draw a stroke with one finger.	Tracez un trait avec un doigt.
+	Drawing	Dessin
+	Drawing saved.	Dessin enregistré.
+	Drawing version	Version du dessin
+	Drawings	Dessins
+	Drawings folder unavailable.	Dossier des dessins indisponible.
+	Edit objects	Modifier les objets
+	Enter a file name without a folder.	Saisissez le nom du fichier sans dossier.
+	Enter a note and tap its position.	Saisissez une note et touchez son emplacement.
+	Enter a note and tap the arrow tip.	Saisissez une note et touchez la pointe de la flèche.
+	Enter a note first.	Saisissez d’abord une note.
+	Enter a valid distance.	Saisissez une distance valide.
+	Export CSV	Exporter en CSV
+	Export PDF	Exporter en PDF
+	Export sheet	Exporter la feuille
+	File name	Nom du fichier
+	Find	Chercher
+	Find text in the drawing	Rechercher du texte dans le dessin
+	Hold to aim with the magnifier; points snap to ends, middles and centres.	Maintenez le doigt pour viser avec la loupe. Les points s’accrochent aux extrémités, milieux et centres.
+	Keep editing	Continuer la modification
+	Known length	Longueur connue
+	Make current	Rendre courant
+	Manage	Gérer
+	Markup	Annotations
+	Measure a nonzero length and enter its known length.	Mesurez une longueur positive et saisissez sa valeur connue.
+	Measure the length of a line, arc or polyline.	Mesurez une ligne, un arc ou une polyligne.
+	Measurement list	Liste des mesures
+	Measurements	Mesures
+	Modified	Modifié
+	More	Plus
+	Next match	Résultat suivant
+	No drawings yet	Aucun dessin
+	No object at this point.	Aucun objet à cet endroit.
+	No recently opened drawings.	Aucun dessin récent.
+	No snap point nearby	Aucun point d’accrochage à proximité
+	No text matches.	Aucun résultat.
+	Note	Note
+	Objects omitted from this file: {objects}	Objets omis du fichier : {objects}
+	On My iPhone	Sur mon iPhone
+	Open a DWG or DXF drawing from Files. You can also choose its SHX fonts.	Ouvrez un dessin DWG ou DXF depuis Fichiers. Vous pouvez aussi choisir des polices SHX.
+	Open from Files…	Ouvrir depuis Fichiers…
+	Opening ...	Ouverture ...
+	Pick a different point to define the angle.	Choisissez un autre point pour définir l’angle.
+	Points	Points
+	Previous match	Résultat précédent
+	Rename drawing	Renommer le dessin
+	Replace all	Tout remplacer
+	Replace in object	Remplacer dans l’objet
+	Replace text	Remplacer le texte
+	Replaced {n} occurrences. Locked objects skipped: {locked}.	Remplacements : {n}. Objets verrouillés ignorés : {locked}.
+	Report name	Nom du rapport
+	Reset scale	Réinitialiser l’échelle
+	Revision cloud	Nuage de révision
+	Sample drawing	Exemple de dessin
+	Samples	Exemples
+	Save a copy	Enregistrer une copie
+	Save drawing	Enregistrer le dessin
+	Saved {name}.	{name} enregistré.
+	Scale and precision	Échelle et précision
+	Scale factor: {factor}	Facteur d’échelle : {factor}
+	Share file	Partager le fichier
+	Show all	Tout afficher
+	Show only	Isoler
+	Snapped	Accroché
+	Start over	Recommencer
+	Tap a boundary object.	Touchez un objet limite.
+	Tap a point on the first ray	Touchez un point du premier côté
+	Tap a point on the second ray	Touchez un point du second côté
+	Tap an object	Touchez un objet
+	Tap another object to measure its length.	Touchez un autre objet pour mesurer sa longueur.
+	Tap the angle vertex	Touchez le sommet de l’angle
+	Tap the end to extend.	Touchez l’extrémité à prolonger.
+	Tap the first object near the end to keep.	Touchez le premier objet près de l’extrémité à garder.
+	Tap the first point	Touchez le premier point
+	Tap the first point.	Touchez le premier point.
+	Tap the next corner	Touchez le coin suivant
+	Tap the note position.	Touchez l’emplacement de la note.
+	Tap the object to offset.	Touchez l’objet à décaler.
+	Tap the portion to remove.	Touchez la partie à supprimer.
+	Tap the second object near the end to keep.	Touchez le second objet près de l’extrémité à garder.
+	Tap the second point	Touchez le second point
+	Tap the second point.	Touchez le second point.
+	Tap the side for the new object.	Touchez le côté où placer le nouvel objet.
+	This value is too large to export.	Valeur trop élevée pour l’exportation.
+	White background	Fond blanc
+	copy	copie
+	Installed font: {name}	Police installée : {name}
+	Could not open the print dialog.	Impossible d’ouvrir la fenêtre d’impression.
+	Printing is unavailable for this file.	Impossible d’imprimer ce fichier.
+	File unavailable.	Fichier indisponible.
+	Interface language	Langue de l’interface
+	System language	Langue du système
+	Calibrate	Étalonner
+	Fit	Ajuster
+	Grid	Grille
+	Landscape	Paysage
+	Layouts	Feuilles
+	Perimeter	Périmètre
+	Rename	Renommer
+	Zoom in	Agrandir
+	Zoom out	Réduire
+	Choose an SHX font file.	Choisissez une police SHX.
+	Documents folder unavailable.	Dossier Documents indisponible.
+	Font folder unavailable.	Dossier des polices indisponible.
+	No window available.	Aucune fenêtre disponible.
+	Missing drawing name.	Nom du dessin manquant.
+	This SHX contains shapes instead of a text font.	Ce fichier SHX contient des formes. Choisissez une police.
+	Too many drawings with the same name.	Trop de dessins portent ce nom.

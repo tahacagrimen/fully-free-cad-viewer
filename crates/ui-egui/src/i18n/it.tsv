@@ -1445,3 +1445,140 @@ menu	Modify	Edita
 	Block name:	Nome blocco:
 	Tag: {tag}	Etichetta: {tag}
 	Values typed at the command line work too	Anche i valori digitati nella riga di comando vengono accettati
+
+# CAD Free View mobile additions. Original translations of the mobile UI.
+	1 drawing on this device	1 disegno sul dispositivo
+	{n} drawings on this device	{n} disegni sul dispositivo
+	A file already has that name.	Esiste già un file con questo nome.
+	A floor plan to try the app with	Una pianta per provare l’app
+	Add a measurement first.	Aggiungi prima una misura.
+	Add measurement	Aggiungi misura
+	Angle (degrees)	Angolo (gradi)
+	Applied.	Applicato.
+	Arrow	Freccia
+	Back to drawings	Torna ai disegni
+	Block references in this space: {n}	Riferimenti di blocco nello spazio: {n}
+	Bookmark added.	Segnalibro aggiunto.
+	Bookmark name	Nome segnalibro
+	Bookmark this view	Salva vista nei segnalibri
+	Bookmarks	Segnalibri
+	Calibration applied.	Scala calibrata.
+	Choose an editing tool.	Scegli uno strumento di modifica.
+	Close drawing with unsaved changes?	Chiudere il disegno con modifiche non salvate?
+	Close search	Chiudi ricerca
+	Copy name	Nome della copia
+	Could not measure	Misurazione non riuscita
+	Could not measure the object.	Impossibile misurare l’oggetto.
+	Count blocks	Conta blocchi
+	Counts are partial because the nesting limit was reached.	Conteggio parziale. Raggiunto il limite di nidificazione.
+	DWG version	Versione DWG
+	Decimal places	Cifre decimali
+	Delete drawing?	Eliminare il disegno?
+	Discard changes	Ignora modifiche
+	Done	Fine
+	Draw a stroke with one finger.	Traccia una linea con un dito.
+	Drawing	Disegno
+	Drawing saved.	Disegno salvato.
+	Drawing version	Versione disegno
+	Drawings	Disegni
+	Drawings folder unavailable.	Cartella dei disegni non disponibile.
+	Edit objects	Modifica oggetti
+	Enter a file name without a folder.	Inserisci solo il nome del file.
+	Enter a note and tap its position.	Scrivi una nota e tocca il punto di inserimento.
+	Enter a note and tap the arrow tip.	Scrivi una nota e tocca la punta della freccia.
+	Enter a note first.	Scrivi prima una nota.
+	Enter a valid distance.	Inserisci una distanza valida.
+	Export CSV	Esporta CSV
+	Export PDF	Esporta PDF
+	Export sheet	Esporta foglio
+	File name	Nome file
+	Find	Cerca
+	Find text in the drawing	Cerca testo nel disegno
+	Hold to aim with the magnifier; points snap to ends, middles and centres.	Tieni premuto per usare la lente. I punti si agganciano a estremi, punti medi e centri.
+	Keep editing	Continua a modificare
+	Known length	Lunghezza nota
+	Make current	Rendi corrente
+	Manage	Gestisci
+	Markup	Annotazioni
+	Measure a nonzero length and enter its known length.	Misura una lunghezza positiva e inserisci il valore noto.
+	Measure the length of a line, arc or polyline.	Misura una linea, un arco o una polilinea.
+	Measurement list	Elenco misure
+	Measurements	Misure
+	Modified	Modifica
+	More	Altro
+	Next match	Risultato successivo
+	No drawings yet	Nessun disegno
+	No object at this point.	Nessun oggetto in questo punto.
+	No recently opened drawings.	Nessun disegno recente.
+	No snap point nearby	Nessun punto di snap vicino
+	No text matches.	Nessuna corrispondenza.
+	Note	Nota
+	Objects omitted from this file: {objects}	Oggetti esclusi dal file: {objects}
+	On My iPhone	Su iPhone
+	Open a DWG or DXF drawing from Files. You can also choose its SHX fonts.	Apri un disegno DWG o DXF da File. Puoi anche selezionare i caratteri SHX.
+	Open from Files…	Apri da File…
+	Opening ...	Apertura ...
+	Pick a different point to define the angle.	Scegli un altro punto per definire l’angolo.
+	Points	Punti
+	Previous match	Risultato precedente
+	Rename drawing	Rinomina disegno
+	Replace all	Sostituisci tutto
+	Replace in object	Sostituisci nell’oggetto
+	Replace text	Sostituisci testo
+	Replaced {n} occurrences. Locked objects skipped: {locked}.	Sostituzioni: {n}. Oggetti bloccati ignorati: {locked}.
+	Report name	Nome rapporto
+	Reset scale	Ripristina scala
+	Revision cloud	Nuvola di revisione
+	Sample drawing	Disegno di esempio
+	Samples	Esempi
+	Save a copy	Salva copia
+	Save drawing	Salva disegno
+	Saved {name}.	{name} salvato.
+	Scale and precision	Scala e precisione
+	Scale factor: {factor}	Fattore di scala: {factor}
+	Share file	Condividi file
+	Show all	Mostra tutto
+	Show only	Mostra solo questo
+	Snapped	Agganciato
+	Start over	Ricomincia
+	Tap a boundary object.	Tocca un oggetto limite.
+	Tap a point on the first ray	Tocca un punto sul primo lato
+	Tap a point on the second ray	Tocca un punto sul secondo lato
+	Tap an object	Tocca un oggetto
+	Tap another object to measure its length.	Tocca un altro oggetto per misurarne la lunghezza.
+	Tap the angle vertex	Tocca il vertice dell’angolo
+	Tap the end to extend.	Tocca l’estremità da estendere.
+	Tap the first object near the end to keep.	Tocca il primo oggetto vicino all’estremità da mantenere.
+	Tap the first point	Tocca il primo punto
+	Tap the first point.	Tocca il primo punto.
+	Tap the next corner	Tocca il vertice successivo
+	Tap the note position.	Tocca la posizione della nota.
+	Tap the object to offset.	Tocca l’oggetto da sfalsare.
+	Tap the portion to remove.	Tocca la parte da rimuovere.
+	Tap the second object near the end to keep.	Tocca il secondo oggetto vicino all’estremità da mantenere.
+	Tap the second point	Tocca il secondo punto
+	Tap the second point.	Tocca il secondo punto.
+	Tap the side for the new object.	Tocca il lato per il nuovo oggetto.
+	This value is too large to export.	Valore troppo grande per l’esportazione.
+	White background	Sfondo bianco
+	copy	copia
+	Installed font: {name}	Carattere installato: {name}
+	Could not open the print dialog.	Impossibile aprire la finestra di stampa.
+	Printing is unavailable for this file.	Stampa non disponibile per questo file.
+	File unavailable.	File non disponibile.
+	System language	Lingua di sistema
+	Fit	Adatta
+	Grid	Griglia
+	Landscape	Orizzontale
+	Layouts	Layout
+	Perimeter	Perimetro
+	Rename	Rinomina
+	Zoom in	Ingrandisci
+	Zoom out	Riduci
+	Choose an SHX font file.	Scegli un file di caratteri SHX.
+	Documents folder unavailable.	Cartella Documenti non disponibile.
+	Font folder unavailable.	Cartella caratteri non disponibile.
+	No window available.	Nessuna finestra disponibile.
+	Missing drawing name.	Nome disegno mancante.
+	This SHX contains shapes instead of a text font.	Questo file SHX contiene forme. Seleziona un carattere.
+	Too many drawings with the same name.	Troppi disegni con lo stesso nome.

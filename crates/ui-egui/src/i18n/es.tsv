@@ -1308,3 +1308,140 @@
 
 # ArtCraft feature naming
 	Additional Tools	Herramientas adicionales
+
+# CAD Free View mobile additions. Original translations of the mobile UI.
+	1 drawing on this device	1 dibujo en este dispositivo
+	{n} drawings on this device	{n} dibujos en este dispositivo
+	A file already has that name.	Ya existe un archivo con ese nombre.
+	A floor plan to try the app with	Un plano para probar la app
+	Add a measurement first.	Añade primero una medida.
+	Add measurement	Añadir medida
+	Angle (degrees)	Ángulo (grados)
+	Applied.	Aplicado.
+	Arrow	Flecha
+	Back to drawings	Volver a los dibujos
+	Block references in this space: {n}	Referencias de bloque en este espacio: {n}
+	Bookmark added.	Marcador añadido.
+	Bookmark name	Nombre del marcador
+	Bookmark this view	Guardar vista en marcadores
+	Bookmarks	Marcadores
+	Calibration applied.	Escala calibrada.
+	Choose an editing tool.	Elige una herramienta de edición.
+	Close drawing with unsaved changes?	¿Cerrar el dibujo con cambios sin guardar?
+	Close search	Cerrar búsqueda
+	Copy name	Nombre de la copia
+	Could not measure	No se pudo medir
+	Could not measure the object.	No se pudo medir el objeto.
+	Count blocks	Contar bloques
+	Counts are partial because the nesting limit was reached.	Recuento parcial. Se alcanzó el límite de anidamiento.
+	DWG version	Versión DWG
+	Decimal places	Decimales
+	Delete drawing?	¿Eliminar dibujo?
+	Discard changes	Descartar cambios
+	Done	Listo
+	Draw a stroke with one finger.	Dibuja un trazo con un dedo.
+	Drawing	Dibujo
+	Drawing saved.	Dibujo guardado.
+	Drawing version	Versión del dibujo
+	Drawings	Dibujos
+	Drawings folder unavailable.	La carpeta de dibujos no está disponible.
+	Edit objects	Editar objetos
+	Enter a file name without a folder.	Escribe solo el nombre del archivo.
+	Enter a note and tap its position.	Escribe una nota y toca su posición.
+	Enter a note and tap the arrow tip.	Escribe una nota y toca la punta de la flecha.
+	Enter a note first.	Escribe primero una nota.
+	Enter a valid distance.	Introduce una distancia válida.
+	Export CSV	Exportar CSV
+	Export PDF	Exportar PDF
+	Export sheet	Exportar hoja
+	File name	Nombre de archivo
+	Find	Buscar
+	Find text in the drawing	Buscar texto en el dibujo
+	Hold to aim with the magnifier; points snap to ends, middles and centres.	Mantén pulsado para usar la lupa. Los puntos se ajustan a extremos, puntos medios y centros.
+	Keep editing	Seguir editando
+	Known length	Longitud conocida
+	Make current	Hacer actual
+	Manage	Gestionar
+	Markup	Anotaciones
+	Measure a nonzero length and enter its known length.	Mide una longitud positiva e introduce su valor conocido.
+	Measure the length of a line, arc or polyline.	Mide una línea, un arco o una polilínea.
+	Measurement list	Lista de medidas
+	Measurements	Medidas
+	Modified	Modificado
+	More	Más
+	Next match	Siguiente coincidencia
+	No drawings yet	Aún no hay dibujos
+	No object at this point.	No hay ningún objeto aquí.
+	No recently opened drawings.	No hay dibujos recientes.
+	No snap point nearby	No hay puntos de referencia cerca
+	No text matches.	No hay coincidencias.
+	Note	Nota
+	Objects omitted from this file: {objects}	Objetos omitidos del archivo: {objects}
+	On My iPhone	En mi iPhone
+	Open a DWG or DXF drawing from Files. You can also choose its SHX fonts.	Abre un dibujo DWG o DXF desde Archivos. También puedes elegir fuentes SHX.
+	Open from Files…	Abrir desde Archivos…
+	Opening ...	Abriendo ...
+	Pick a different point to define the angle.	Elige otro punto para definir el ángulo.
+	Points	Puntos
+	Previous match	Coincidencia anterior
+	Rename drawing	Renombrar dibujo
+	Replace all	Reemplazar todo
+	Replace in object	Reemplazar en el objeto
+	Replace text	Reemplazar texto
+	Replaced {n} occurrences. Locked objects skipped: {locked}.	Sustituciones: {n}. Objetos bloqueados omitidos: {locked}.
+	Report name	Nombre del informe
+	Reset scale	Restablecer escala
+	Revision cloud	Nube de revisión
+	Sample drawing	Dibujo de ejemplo
+	Samples	Ejemplos
+	Save a copy	Guardar copia
+	Save drawing	Guardar dibujo
+	Saved {name}.	Se ha guardado {name}.
+	Scale and precision	Escala y precisión
+	Scale factor: {factor}	Factor de escala: {factor}
+	Share file	Compartir archivo
+	Show all	Mostrar todo
+	Show only	Mostrar solo esta
+	Snapped	Ajustado
+	Start over	Reiniciar
+	Tap a boundary object.	Toca un objeto límite.
+	Tap a point on the first ray	Toca un punto del primer lado
+	Tap a point on the second ray	Toca un punto del segundo lado
+	Tap an object	Toca un objeto
+	Tap another object to measure its length.	Toca otro objeto para medir su longitud.
+	Tap the angle vertex	Toca el vértice del ángulo
+	Tap the end to extend.	Toca el extremo que quieres alargar.
+	Tap the first object near the end to keep.	Toca el primer objeto cerca del extremo que se conservará.
+	Tap the first point	Toca el primer punto
+	Tap the first point.	Toca el primer punto.
+	Tap the next corner	Toca la siguiente esquina
+	Tap the note position.	Toca la posición de la nota.
+	Tap the object to offset.	Toca el objeto que quieres desplazar.
+	Tap the portion to remove.	Toca la parte que quieres quitar.
+	Tap the second object near the end to keep.	Toca el segundo objeto cerca del extremo que se conservará.
+	Tap the second point	Toca el segundo punto
+	Tap the second point.	Toca el segundo punto.
+	Tap the side for the new object.	Toca el lado para el nuevo objeto.
+	This value is too large to export.	El valor es demasiado grande para exportarlo.
+	White background	Fondo blanco
+	copy	copia
+	Installed font: {name}	Fuente instalada: {name}
+	Could not open the print dialog.	No se pudo abrir el diálogo de impresión.
+	Printing is unavailable for this file.	No se puede imprimir este archivo.
+	File unavailable.	Archivo no disponible.
+	System language	Idioma del sistema
+	Fit	Ajustar
+	Grid	Rejilla
+	Landscape	Horizontal
+	Layouts	Planos
+	Perimeter	Perímetro
+	Rename	Renombrar
+	Zoom in	Acercar
+	Zoom out	Alejar
+	Choose an SHX font file.	Elige una fuente SHX.
+	Documents folder unavailable.	Carpeta Documentos no disponible.
+	Font folder unavailable.	Carpeta de fuentes no disponible.
+	No window available.	No hay ventanas disponibles.
+	Missing drawing name.	Falta el nombre del dibujo.
+	This SHX contains shapes instead of a text font.	El archivo SHX contiene formas. Elige una fuente.
+	Too many drawings with the same name.	Demasiados dibujos con el mismo nombre.

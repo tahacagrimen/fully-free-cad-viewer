@@ -20,6 +20,7 @@ mod bookmarks;
 mod drafting;
 mod files;
 mod gestures;
+mod language;
 mod measure;
 mod output;
 mod save;
@@ -116,6 +117,7 @@ impl TouchUi {
     /// Switch off the desktop bars, palettes and canvas labels: on a phone the drawing gets the
     /// whole screen between the touch bars. The grid starts off, as in a viewer.
     pub fn prepare(app: &mut CadApp) {
+        language::prepare(app);
         let ui = &mut app.ui;
         ui.in_window_menu = false;
         ui.show_toolbar = false;

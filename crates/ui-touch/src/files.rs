@@ -175,24 +175,10 @@ pub(crate) fn home(touch: &mut TouchUi, app: &mut CadApp, ctx: &egui::Context, s
         });
         let body = egui::Rect::from_min_max(egui::pos2(safe.min.x + 16.0, header.max.y), egui::pos2(safe.max.x - 16.0, safe.max.y));
         ui.scope_builder(egui::UiBuilder::new().max_rect(body), |ui| {
-            let preference = app.ui.interface_language;
-            let mut next = preference;
-            egui::ComboBox::from_label(t("Interface language"))
-                .selected_text(if preference.code() == "auto" { t("System language") } else { preference.name() })
-                .show_ui(ui, |ui| {
-                    use cadcraft_ui_egui::i18n::Preference;
-                    for (choice, label) in
-                        [(Preference::Auto, t("System language")), (Preference::English, "English"), (Preference::Turkish, "Türkçe")]
-                    {
-                        ui.selectable_value(&mut next, choice, label);
-                    }
-                });
-            if next != preference {
-                if let Err(e) = app.run("ui.language", serde_json::json!({"lang":next.code()})) {
-                    touch.drawings.error = Some(e);
-                } else {
-                    touch.actions.push(Action::SavePreferences);
-                }
+            match crate::language::picker(app, ui) {
+                Ok(true) => touch.actions.push(Action::SavePreferences),
+                Ok(false) => {}
+                Err(e) => touch.drawings.error = Some(e),
             }
             if let Some(note) = &touch.drawings.notice {
                 let label = ui.label(note);
