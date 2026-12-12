@@ -1,6 +1,6 @@
 //! Save the active drawing, or export its current contents as a separate drawing.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use cadcraft_ui_egui::{CadApp, i18n::t};
 use serde_json::{Value, json};
@@ -15,7 +15,8 @@ pub(super) struct Save {
     plot_format: usize,
     paper: usize,
     landscape: bool,
-    message: Option<String>,
+    last_output: Option<PathBuf>,
+    pub(super) message: Option<String>,
 }
 
 impl Save {
@@ -28,9 +29,17 @@ impl Save {
         self.message = None;
         self.version = None;
         self.paper = 4;
+        self.last_output = None;
     }
 
-    pub(super) fn show(&mut self, app: &mut CadApp, ctx: &egui::Context, safe: egui::Rect, dir: Option<&Path>) -> bool {
+    pub(super) fn show(
+        &mut self,
+        app: &mut CadApp,
+        ctx: &egui::Context,
+        safe: egui::Rect,
+        dir: Option<&Path>,
+        actions: &mut Vec<crate::Action>,
+    ) -> bool {
         let writable = app.session.try_state().and_then(|s| s.path.as_deref()).is_some_and(|path| dir.is_some() && Path::new(path).parent() == dir);
         widgets::sheet(
             ctx,
@@ -88,6 +97,19 @@ impl Save {
                             self.message = Some(self.export(app, dir).unwrap_or_else(|e| e));
                         }
                     });
+                    if let Some(path) = self.last_output.as_deref().or_else(|| app.session.try_state()?.path.as_deref().map(Path::new)) {
+                        let name = path.file_name().unwrap_or_default().to_string_lossy();
+                        ui.label(name.as_ref());
+                        ui.horizontal_wrapped(|ui| {
+                            if widgets::chip(ui, "Share file").clicked() {
+                                actions.push(crate::Action::Share(path.to_owned()));
+                            }
+                            let printable = path.extension().and_then(|e| e.to_str()).is_some_and(|s| matches!(s, "pdf" | "png" | "jpg"));
+                            if printable && widgets::chip(ui, "Print").clicked() {
+                                actions.push(crate::Action::Print(path.to_owned()));
+                            }
+                        });
+                    }
                     if let Some(message) = &self.message {
                         let label = ui.label(message);
                         ctx.accesskit_node_builder(label.id, |n| n.set_live(egui::accesskit::Live::Polite));
@@ -119,6 +141,7 @@ impl Save {
             app.run(cmd, params)
         })?;
         let message = t("Saved {name}.").replace("{name}", &path.file_name().unwrap_or_default().to_string_lossy());
+        self.last_output = Some(path);
         Ok(summary(&message, &report))
     }
 }

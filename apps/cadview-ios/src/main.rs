@@ -118,6 +118,16 @@ impl eframe::App for Shell {
         self.editing_text = ui.ctx().output(|o| o.ime.is_some());
         for action in actions {
             match action {
+                Action::Share(path) => {
+                    if let Err(e) = platform::present_file(&path, false) {
+                        self.touch.presentation_error(e);
+                    }
+                }
+                Action::Print(path) => {
+                    if let Err(e) = platform::present_file(&path, true) {
+                        self.touch.presentation_error(e);
+                    }
+                }
                 Action::PickFiles => platform::pick_files(ui.ctx()),
                 Action::SavePreferences => {
                     if let Some(storage) = frame.storage_mut() {

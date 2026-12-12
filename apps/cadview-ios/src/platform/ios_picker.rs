@@ -72,9 +72,13 @@ define_class!(
 
 impl PickerDelegate {
     fn accept_url(url: &NSURL) -> bool {
-        if !url.isFileURL() { return false; }
+        if !url.isFileURL() {
+            return false;
+        }
         let Some(source) = url.path().map(|p| PathBuf::from(p.to_string())) else { return false };
-        if !cadcraft_ui_touch::is_drawing(&source) { return false; }
+        if !cadcraft_ui_touch::is_drawing(&source) {
+            return false;
+        }
         // SAFETY: the supplied file URL remains alive until the balanced stop below.
         let scoped = unsafe { url.startAccessingSecurityScopedResource() };
         let result = super::documents_dir().ok_or_else(|| "Documents folder unavailable.".to_owned()).and_then(|dir| {
@@ -92,8 +96,12 @@ impl PickerDelegate {
             unsafe { url.stopAccessingSecurityScopedResource() };
         }
         let ok = result.is_ok();
-        if let Ok(mut files) = SHARED.lock() { files.push(result); }
-        if let Some(ctx) = REPAINT.get() { ctx.request_repaint(); }
+        if let Ok(mut files) = SHARED.lock() {
+            files.push(result);
+        }
+        if let Some(ctx) = REPAINT.get() {
+            ctx.request_repaint();
+        }
         ok
     }
 
@@ -109,7 +117,10 @@ impl PickerDelegate {
 fn presenter(mtm: MainThreadMarker) -> Option<Retained<UIViewController>> {
     let app = UIApplication::sharedApplication(mtm);
     let scenes = app.connectedScenes();
-    let window = scenes.iter().filter_map(|scene| scene.downcast::<UIWindowScene>().ok()).find_map(|scene| scene.keyWindow().or_else(|| scene.windows().firstObject()))?;
+    let window = scenes
+        .iter()
+        .filter_map(|scene| scene.downcast::<UIWindowScene>().ok())
+        .find_map(|scene| scene.keyWindow().or_else(|| scene.windows().firstObject()))?;
     let root = window.rootViewController()?;
     Some(root.presentedViewController().unwrap_or(root))
 }
@@ -122,7 +133,8 @@ pub fn show(ctx: &egui::Context) {
         log::warn!("the file picker can only be shown from the main thread");
         return;
     };
-    let types: Vec<Retained<UTType>> = ["dwg", "dxf", "shx"].iter().filter_map(|ext| UTType::typeWithFilenameExtension(&NSString::from_str(ext))).collect();
+    let types: Vec<Retained<UTType>> =
+        ["dwg", "dxf", "shx"].iter().filter_map(|ext| UTType::typeWithFilenameExtension(&NSString::from_str(ext))).collect();
     if types.is_empty() {
         log::warn!("no content types for DWG or DXF");
         return;
@@ -155,4 +167,44 @@ pub(super) fn receive_urls(ctx: &egui::Context) {
 
 pub(super) fn take_shared() -> Vec<Result<PathBuf, String>> {
     SHARED.lock().map(|mut p| std::mem::take(&mut *p)).unwrap_or_default()
+}
+
+/// Present the system activity or print controller for an actual, completed file.
+pub(super) fn present_file(path: &std::path::Path, print: bool) -> Result<(), String> {
+    use cadcraft_ui_egui::i18n::t;
+    use objc2_ui_kit::{UIActivityViewController, UIPrintInteractionController};
+    let mtm = MainThreadMarker::new().ok_or_else(|| t("Requires the main thread.").to_owned())?;
+    let controller = presenter(mtm).ok_or_else(|| t("No window available.").to_owned())?;
+    let view = controller.view().ok_or_else(|| t("No window available.").to_owned())?;
+    let url = NSURL::fileURLWithPath(&NSString::from_str(path.to_str().filter(|_| path.is_file()).ok_or_else(|| t("File unavailable.").to_owned())?));
+    let mut anchor = view.bounds();
+    anchor.origin.x += anchor.size.width / 2.0;
+    anchor.origin.y += anchor.size.height / 2.0;
+    anchor.size.width = 1.0;
+    anchor.size.height = 1.0;
+    if print {
+        if !UIPrintInteractionController::isPrintingAvailable(mtm) || !UIPrintInteractionController::canPrintURL(&url, mtm) {
+            return Err(t("Printing is unavailable for this file.").into());
+        }
+        let panel = UIPrintInteractionController::sharedPrintController(mtm);
+        // SAFETY: UIKit accepts a printable file URL and a null optional completion block.
+        let opened = unsafe {
+            panel.setPrintingItem(Some(&url));
+            panel.presentFromRect_inView_animated_completionHandler(anchor, &view, true, std::ptr::null_mut())
+        };
+        if !opened {
+            return Err(t("Could not open the print dialog.").into());
+        }
+    } else {
+        let items = NSArray::<AnyObject>::from_slice(&[&url]);
+        // SAFETY: NSURL is a supported activity item. There are no custom activities.
+        let panel =
+            unsafe { UIActivityViewController::initWithActivityItems_applicationActivities(UIActivityViewController::alloc(mtm), &items, None) };
+        if let Some(popover) = panel.popoverPresentationController() {
+            popover.setSourceView(Some(&view));
+            popover.setSourceRect(anchor);
+        }
+        controller.presentViewController_animated_completion(&panel, true, None);
+    }
+    Ok(())
 }

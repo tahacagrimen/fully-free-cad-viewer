@@ -44,6 +44,8 @@ const TARGET: f32 = 44.0;
 pub enum Action {
     /// Show the system file picker so the user can import drawings.
     PickFiles,
+    Share(std::path::PathBuf),
+    Print(std::path::PathBuf),
     /// A preference changed: write the preferences now (the app may be ended at any time, and
     /// an idle app runs no frames for a periodic save).
     SavePreferences,
@@ -105,6 +107,10 @@ impl TouchUi {
             drawings,
             actions: Vec::new(),
         }
+    }
+
+    pub fn presentation_error(&mut self, message: String) {
+        self.save.message = Some(message);
     }
 
     /// Switch off the desktop bars, palettes and canvas labels: on a phone the drawing gets the
@@ -235,7 +241,7 @@ impl TouchUi {
                 let keep = match sheet {
                     Sheet::Layers => sheets::layers(app, &ctx, safe),
                     Sheet::Layouts => sheets::layouts(app, &ctx, safe, &mut self.bookmarks),
-                    Sheet::Save => self.save.show(app, &ctx, safe, self.drawings.dir.as_deref()),
+                    Sheet::Save => self.save.show(app, &ctx, safe, self.drawings.dir.as_deref(), &mut self.actions),
                     Sheet::More => sheets::more(app, &ctx, safe, &mut self.counts, &mut new_tool),
                 };
                 if let Some(tool) = new_tool {

@@ -61,6 +61,16 @@ pub fn pick_files(ctx: &egui::Context) {
     log::warn!("no file picker on this platform ({ctx:?})");
 }
 
+pub fn present_file(path: &Path, print: bool) -> Result<(), String> {
+    #[cfg(target_os = "ios")]
+    return ios_picker::present_file(path, print);
+    #[cfg(not(target_os = "ios"))]
+    {
+        let _ = (path, print);
+        Err("System sharing is available on iOS.".into())
+    }
+}
+
 pub fn receive_urls(ctx: &egui::Context) {
     #[cfg(target_os = "ios")]
     ios_picker::receive_urls(ctx);
@@ -117,7 +127,9 @@ pub fn import(from: &Path, documents: &Path, take: bool) -> Result<PathBuf, Stri
         let to = if n == 1 { documents.join(name) } else { documents.join(format!("{stem} {n}{extension}")) };
         match staged.persist_noclobber(&to) {
             Ok(_) => {
-                if take { let _ = std::fs::remove_file(from); }
+                if take {
+                    let _ = std::fs::remove_file(from);
+                }
                 return Ok(to);
             }
             Err(e) if e.error.kind() == std::io::ErrorKind::AlreadyExists => staged = e.file,
