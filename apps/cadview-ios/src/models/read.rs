@@ -120,7 +120,11 @@ fn ifc(model: &mut Model, bytes: &[u8]) -> Result<(), String> {
     }
     for mesh in result.meshes {
         let material = model.material(mesh.color);
-        for tri in mesh.indices.chunks_exact(3) {
+        let (triangles, tail) = mesh.indices.as_chunks::<3>();
+        if !tail.is_empty() {
+            return Err("Invalid IFC mesh index.".into());
+        }
+        for tri in triangles {
             let mut vertices = [[0.0; 3]; 3];
             for (p, &i) in vertices.iter_mut().zip(tri) {
                 let at = i as usize * 3;

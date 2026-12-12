@@ -134,7 +134,7 @@ fn annotations_round_trip_on_their_own_layer_and_each_undoes_in_one_step() {
     for format in ["dxf", "dwg"] {
         let report = s.execute("export", &json!({"format":format})).unwrap();
         let bytes = base64_decode(report["data"].as_str().unwrap()).unwrap();
-        let drawing = cadcraft_io::read(&bytes, &format!("review.{format}")).unwrap();
+        let drawing = cadcraft_io::read(&bytes, format!("review.{format}")).unwrap();
         assert_eq!(drawing.model.iter().filter(|e| e.common.layer == "Markup").count(), count, "{format}");
         assert_eq!(drawing.model.iter().filter(|e| e.common.layer == "Walls").count(), 1);
     }

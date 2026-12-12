@@ -430,6 +430,14 @@ fn put_xdata(d: &mut Drawing, mut xdata: HashMap<Handle, Vec<RawTag>>) {
     }
 }
 
+/// Skip structural records and plain geometry before allocating owner and handle
+/// strings. Keep every candidate for extra(), including application groups,
+/// colour books, vertex IDs and extended data.
+fn may_have_entity_extras(kind: &str, tags: &[Tag]) -> bool {
+    !matches!(kind, "BLOCK" | "ENDBLK")
+        && tags.iter().any(|tag| matches!(tag.code, 102 | 284 | 347 | 430 | 1001) || (tag.code == 91 && kind == "LWPOLYLINE"))
+}
+
 /// Keep what `secs` holds that the reader did not model in `d.foreign`.
 pub(crate) fn read(secs: &[SectionRef<'_>], d: &mut Drawing) {
     let get = |name: &str| secs.iter().find(|s| s.name == name).map(|s| split(s.tags)).unwrap_or_default();
@@ -483,13 +491,7 @@ pub(crate) fn read(secs: &[SectionRef<'_>], d: &mut Drawing) {
     // Extras of entities, tables, table records and blocks.
     let mut xdata_of: HashMap<Handle, Vec<RawTag>> = HashMap::new();
     for (kind, _, t) in blocks.iter().chain(&entities) {
-        if matches!(*kind, "BLOCK" | "ENDBLK") {
-            continue;
-        }
-        // Plain geometry has no foreign payload. Avoid allocating handle and owner
-        // strings and rescanning every property of every line. Keep all candidates
-        // for extra(), including application groups and polyline vertex IDs.
-        if !t.iter().any(|tag| matches!(tag.code, 102 | 284 | 347 | 430 | 1001) || (tag.code == 91 && *kind == "LWPOLYLINE")) {
+        if !may_have_entity_extras(kind, t) {
             continue;
         }
         let Some(hh) = head(t).handle.as_deref().and_then(handle) else { continue };
