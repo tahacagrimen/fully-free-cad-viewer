@@ -7,6 +7,8 @@
 #   apps/cadview-ios/scripts/bundle.sh --run UDID      ... then install and launch on that simulator
 #   apps/cadview-ios/scripts/bundle.sh --device        device build; needs CODESIGN_IDENTITY and
 #                                                      PROVISIONING_PROFILE (path to .mobileprovision)
+#   apps/cadview-ios/scripts/bundle.sh --archive       device build, then target/ios/CADView.xcarchive
+#                                                      for `xcodebuild -exportArchive` (TestFlight)
 #
 # Environment: BUNDLE_ID (default dev.local.cadview), PROFILE=debug for a debug build.
 set -euo pipefail
@@ -17,10 +19,12 @@ root=${app_dir:h:h}
 cd "$root"
 
 mode=sim
+archive=""
 run_udid=""
 while (( $# )); do
   case $1 in
     --device) mode=device ;;
+    --archive) mode=device; archive=target/ios/CADView.xcarchive ;;
     --run) run_udid=$2; shift ;;
     *) echo "unknown option: $1" >&2; exit 2 ;;
   esac
@@ -29,6 +33,7 @@ done
 
 target=aarch64-apple-ios-sim
 [[ $mode == device ]] && target=aarch64-apple-ios
+export IPHONEOS_DEPLOYMENT_TARGET=17.0
 profile=${PROFILE:-release}
 cargo_flags=(--target "$target" -p cadview-ios)
 [[ $profile == release ]] && cargo_flags+=(--release)
@@ -69,6 +74,23 @@ xcrun actool "$work/Assets.xcassets" --compile "$app" --platform "$platform" \
 /usr/libexec/PlistBuddy -c "Merge $work/icon.plist" "$app/Info.plist" >/dev/null
 rm -rf "$work"
 
+# What Xcode writes about the build tools; the App Store refuses an app without it.
+if [[ $mode == device ]]; then
+  sdk() { xcrun --sdk iphoneos "$@"; }
+  xcode=$(xcodebuild -version | awk 'NR==1 { split($2, v, "."); printf "%02d%d%d", v[1], v[2], v[3] }')
+  for entry in \
+    "DTPlatformName iphoneos" "DTPlatformVersion $(sdk --show-sdk-version)" \
+    "DTPlatformBuild $(sdk --show-sdk-build-version)" "DTSDKName iphoneos$(sdk --show-sdk-version)" \
+    "DTSDKBuild $(sdk --show-sdk-build-version)" "DTXcode $xcode" \
+    "DTXcodeBuild $(xcodebuild -version | awk 'NR==2 { print $3 }')" \
+    "DTCompiler com.apple.compilers.llvm.clang.1_0" "BuildMachineOSBuild $(sw_vers -buildVersion)"; do
+    /usr/libexec/PlistBuddy -c "Add :${entry%% *} string ${entry#* }" "$app/Info.plist"
+  done
+  /usr/libexec/PlistBuddy -c "Add :CFBundleSupportedPlatforms array" \
+    -c "Add :CFBundleSupportedPlatforms:0 string iPhoneOS" \
+    -c "Add :UIRequiredDeviceCapabilities array" -c "Add :UIRequiredDeviceCapabilities:0 string arm64" "$app/Info.plist"
+fi
+
 if [[ $mode == device ]]; then
   : "${CODESIGN_IDENTITY:?set CODESIGN_IDENTITY to your Apple Development signing identity}"
   : "${PROVISIONING_PROFILE:?set PROVISIONING_PROFILE to the .mobileprovision for $bundle_id}"
@@ -76,12 +98,42 @@ if [[ $mode == device ]]; then
   ents=$(mktemp)
   security cms -D -i "$PROVISIONING_PROFILE" > "$ents.full"
   /usr/libexec/PlistBuddy -x -c "Print :Entitlements" "$ents.full" > "$ents"
+  # A wildcard profile grants "TEAM.*"; the app has to be signed with its own identifier.
+  team=$(/usr/libexec/PlistBuddy -c "Print :TeamIdentifier:0" "$ents.full")
+  /usr/libexec/PlistBuddy -c "Set :application-identifier $team.$bundle_id" "$ents"
+  /usr/libexec/PlistBuddy -c "Delete :keychain-access-groups" "$ents" 2>/dev/null || true
   codesign --force --sign "$CODESIGN_IDENTITY" --entitlements "$ents" "$app"
   rm -f "$ents" "$ents.full"
 else
   codesign --force --sign - "$app" >/dev/null 2>&1
 fi
 echo "built $app"
+
+if [[ -n $archive ]]; then
+  rm -rf "$archive"
+  mkdir -p "$archive/Products/Applications"
+  cp -R "$app" "$archive/Products/Applications/"
+  cat > "$archive/Info.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>ApplicationProperties</key><dict>
+<key>ApplicationPath</key><string>Applications/CADView.app</string>
+<key>Architectures</key><array><string>arm64</string></array>
+<key>CFBundleIdentifier</key><string>$bundle_id</string>
+<key>CFBundleShortVersionString</key><string>$version</string>
+<key>CFBundleVersion</key><string>$build</string>
+<key>SigningIdentity</key><string>$CODESIGN_IDENTITY</string>
+</dict>
+<key>ArchiveVersion</key><integer>2</integer>
+<key>CreationDate</key><date>$(date -u +%Y-%m-%dT%H:%M:%SZ)</date>
+<key>Name</key><string>CAD Free View</string>
+<key>SchemeName</key><string>CADView</string>
+</dict></plist>
+PLIST
+  plutil -lint "$archive/Info.plist" >/dev/null
+  echo "archived $archive"
+fi
 
 if [[ -n $run_udid ]]; then
   xcrun simctl install "$run_udid" "$app"

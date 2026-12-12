@@ -29,6 +29,7 @@ If `cargo` is missing from `PATH`, prepend `/opt/homebrew/opt/rustup/bin:$HOME/.
 apps/cadview-ios/scripts/bundle.sh                 # release build → target/ios/sim/CADView.app (ad hoc signed, sample.dxf bundled)
 apps/cadview-ios/scripts/bundle.sh --run <UDID>    # also install and launch in that simulator
 apps/cadview-ios/scripts/bundle.sh --device        # device build; needs CODESIGN_IDENTITY and PROVISIONING_PROFILE
+apps/cadview-ios/scripts/bundle.sh --archive       # device build in target/ios/CADView.xcarchive, for xcodebuild -exportArchive
 cargo test -p cadcraft-ui-touch                    # touch UI tests (host)
 cargo test -p cadcraft-ui-touch a_held_finger      # one test, by name filter
 cargo clippy -p cadcraft-ui-touch --all-targets -- -D warnings
@@ -36,7 +37,7 @@ cargo clippy -p cadview-ios --target aarch64-apple-ios-sim --all-targets -- -D w
 cargo xtask layers                                 # ui-touch is L5; cadview-ios is exempt like the other apps
 ```
 
-The bundle id defaults to `dev.local.cadview`. `bundle.sh` fills in `ios/Info.plist`, and also compiles `ios/AppIcon.png` with `actool` when that file exists.
+The bundle id defaults to `dev.local.cadview`. TestFlight builds use `BUNDLE_ID=com.tahacagrimen.cadfreeview`; the build number is the commit count, so commit before archiving. `bundle.sh` fills in `ios/Info.plist`, and also compiles `ios/AppIcon.png` with `actool` when that file exists.
 
 Known failure from upstream, not ours: `cargo test -p cadcraft-ui-egui` fails `opening::tests::the_escape_that_closes_a_list_grips_choices_does_not_cancel_the_open`.
 

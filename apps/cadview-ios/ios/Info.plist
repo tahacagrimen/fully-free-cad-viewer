@@ -36,6 +36,9 @@
 		<integer>1</integer>
 		<integer>2</integer>
 	</array>
+	<!-- The app makes no network connection; the linked HTTPS code of the update check is off. -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Record a voice note to attach to your drawing.</string>
 	<key>UILaunchScreen</key>
