@@ -7,6 +7,8 @@
 //! quadrant) within a finger's reach, using the drawing's own snap code. The numbers come from the
 //! inquiry commands (`dist`, `area`, `id`), so automation measures the same way.
 
+mod scale;
+
 use cadcraft_engine::geom::Vec2;
 use cadcraft_engine::snap;
 use cadcraft_ui_egui::CadApp;
@@ -73,6 +75,7 @@ struct Pick {
 #[derive(Default)]
 pub(crate) struct Measure {
     mode: Mode,
+    scale: scale::Scale,
     picks: Vec<Pick>,
     reading: Option<Reading>,
     error: Option<String>,
@@ -210,28 +213,38 @@ impl Measure {
         let width = canvas.width() - 24.0;
         let mut switch_to = None;
         let (mut undo, mut clear) = (false, false);
-        let response = egui::Area::new(egui::Id::unique("touch_measure_card")).order(egui::Order::Foreground).fixed_pos(canvas.min + vec2(12.0, 10.0)).show(ctx, |ui| {
-            egui::Frame::NONE.fill(tokens.panel).stroke(Stroke::new(1.0, tokens.border)).corner_radius(14.0).inner_margin(egui::Margin::symmetric(12, 8)).show(ui, |ui| {
-                ui.set_width(width - 24.0);
-                ui.horizontal_wrapped(|ui| {
-                    ui.spacing_mut().item_spacing.x = 4.0;
-                    for mode in Mode::ALL {
-                        if widgets::segment(ui, mode.label(), self.mode == mode).clicked() && self.mode != mode {
-                            switch_to = Some(mode);
-                        }
-                    }
-                    if !self.picks.is_empty() {
-                        clear = widgets::chip(ui, "Clear").clicked();
-                        if self.mode == Mode::Area {
-                            undo = widgets::chip(ui, "Undo").clicked();
-                        }
-                    }
-                });
-                ui.add_space(4.0);
-                ui.label(egui::RichText::new(title).size(17.0).strong().color(tokens.text));
-                ui.label(egui::RichText::new(detail).size(13.0).color(tokens.text_dim));
+        let response = egui::Area::new(egui::Id::unique("touch_measure_card"))
+            .order(egui::Order::Foreground)
+            .fixed_pos(canvas.min + vec2(12.0, 10.0))
+            .show(ctx, |ui| {
+                egui::Frame::NONE
+                    .fill(tokens.panel)
+                    .stroke(Stroke::new(1.0, tokens.border))
+                    .corner_radius(14.0)
+                    .inner_margin(egui::Margin::symmetric(12, 8))
+                    .show(ui, |ui| {
+                        ui.set_width(width - 24.0);
+                        ui.horizontal_wrapped(|ui| {
+                            ui.spacing_mut().item_spacing.x = 4.0;
+                            for mode in Mode::ALL {
+                                if widgets::segment(ui, mode.label(), self.mode == mode).clicked() && self.mode != mode {
+                                    switch_to = Some(mode);
+                                }
+                            }
+                            if !self.picks.is_empty() {
+                                clear = widgets::chip(ui, "Clear").clicked();
+                                if self.mode == Mode::Area {
+                                    undo = widgets::chip(ui, "Undo").clicked();
+                                }
+                            }
+                        });
+                        ui.add_space(4.0);
+                        ui.label(egui::RichText::new(title).size(17.0).strong().color(tokens.text));
+                        ui.label(egui::RichText::new(detail).size(13.0).color(tokens.text_dim));
+                        let precision = app.session.try_doc().map(|d| d.header.i64("LUPREC", 4).clamp(0, 8) as usize).unwrap_or(4);
+                        self.scale.show(ui, self.reading.as_ref(), precision);
+                    });
             });
-        });
         if let Some(mode) = switch_to {
             self.mode = mode;
             self.clear();
@@ -249,26 +262,35 @@ impl Measure {
     /// The card's two lines: the result (or what to do next) and its details.
     fn texts(&self, app: &CadApp) -> (String, String) {
         let (lunits, luprec) = app.session.try_doc().map(|d| (d.header.i64("LUNITS", 2), d.header.i64("LUPREC", 4))).unwrap_or((2, 4));
-        let length = |v: f64| cadcraft_engine::units::format_distance(v, lunits, luprec);
+        let precision = self.scale.precision.unwrap_or(luprec.clamp(0, 8) as usize);
+        let factor = self.scale.factor.unwrap_or(1.0);
+        let length = |v: f64| cadcraft_engine::units::format_distance(v * factor, lunits, precision as i64);
         // Areas are plain numbers in square drawing units, with the drawing's decimal places.
-        let area = |v: f64| format!("{v:.*}", usize::try_from(luprec.clamp(0, 8)).unwrap_or(4));
+        let area = |v: f64| format!("{:.*}", precision, v * factor * factor);
         let hint = "Hold to aim with the magnifier; points snap to ends, middles and centres.";
         let snapped_last = || {
-            self.picks.last().and_then(|p| p.snap).map(|s| format!("{}: {}", t("Snapped"), t(s))).unwrap_or_else(|| t("No snap point nearby").to_owned())
+            self.picks
+                .last()
+                .and_then(|p| p.snap)
+                .map(|s| format!("{}: {}", t("Snapped"), t(s)))
+                .unwrap_or_else(|| t("No snap point nearby").to_owned())
         };
         if let Some(e) = &self.error {
             return (t("Could not measure").to_owned(), e.clone());
         }
         match (&self.reading, self.mode, self.picks.len()) {
-            (Some(Reading::Distance { distance, dx, dy, angle }), ..) => {
-                (format!("{}  {}", t("Distance"), length(*distance)), format!("ΔX {}   ΔY {}   {} {angle:.1}°", length(*dx), length(*dy), t("Angle")))
-            }
+            (Some(Reading::Distance { distance, dx, dy, angle }), ..) => (
+                format!("{}  {}", t("Distance"), length(*distance)),
+                format!("ΔX {}   ΔY {}   {} {:.*}°", length(*dx), length(*dy), t("Angle"), self.scale.precision.unwrap_or(1), angle),
+            ),
             (Some(Reading::Area { area: a, perimeter }), _, n) => {
                 (format!("{}  {}", t("Area"), area(*a)), format!("{} {}   ·   {} {n}", t("Perimeter"), length(*perimeter), t("Points")))
             }
-            (Some(Reading::Length(value)), ..) => (format!("{}  {}", t("Length"), length(*value)), t("Tap another object to measure its length.").into()),
+            (Some(Reading::Length(value)), ..) => {
+                (format!("{}  {}", t("Length"), length(*value)), t("Tap another object to measure its length.").into())
+            }
             (None, Mode::Length, _) => (t("Tap an object").into(), t("Measure the length of a line, arc or polyline.").into()),
-            (Some(Reading::Angle(v)), ..) => (format!("{}  {v:.2}°", t("Angle")), snapped_last()),
+            (Some(Reading::Angle(v)), ..) => (format!("{}  {:.*}°", t("Angle"), self.scale.precision.unwrap_or(2), v), snapped_last()),
             (None, Mode::Angle, 0) => (t("Tap a point on the first ray").into(), t(hint).into()),
             (None, Mode::Angle, 1) => (t("Tap the angle vertex").into(), snapped_last()),
             (None, Mode::Angle, _) => (t("Tap a point on the second ray").into(), snapped_last()),
@@ -294,7 +316,12 @@ fn loupe(app: &CadApp, ctx: &egui::Context, xf: &Xf, at: egui::Pos2, preview: Pi
     let clipped = painter.with_clip_rect(rect);
     reticle(&clipped, rect.center(), tokens.crosshair);
     if preview.snap.is_some() {
-        clipped.rect_stroke(Rect::from_center_size(zoomed.to_screen(preview.at), vec2(14.0, 14.0)), 0.0, Stroke::new(2.0, tokens.snap), egui::StrokeKind::Middle);
+        clipped.rect_stroke(
+            Rect::from_center_size(zoomed.to_screen(preview.at), vec2(14.0, 14.0)),
+            0.0,
+            Stroke::new(2.0, tokens.snap),
+            egui::StrokeKind::Middle,
+        );
     }
     painter.rect_stroke(rect, 10.0, Stroke::new(2.0, tokens.accent), egui::StrokeKind::Outside);
 }

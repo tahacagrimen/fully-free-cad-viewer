@@ -174,7 +174,7 @@ impl TouchUi {
                 run(app, "zoom", serde_json::json!({"mode": "extents"}));
             }
             // Points and matches belong to the drawing they were found in.
-            self.measure.clear();
+            self.measure = measure::Measure::default();
             self.search = search::Search::default();
             self.bookmarks = bookmarks::Bookmarks::default();
             self.confirm_close = false;
