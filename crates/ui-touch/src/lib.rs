@@ -68,6 +68,7 @@ pub struct TouchUi {
     tool: Option<Tool>,
     measure: measure::Measure,
     search: search::Search,
+    counts: Option<Result<serde_json::Value, String>>,
     gestures: gestures::Gestures,
     /// The drawing shown last frame (its index and title), to fit a newly shown one to the screen.
     shown: Option<(usize, String)>,
@@ -83,6 +84,7 @@ impl TouchUi {
             tool: None,
             measure: measure::Measure::default(),
             search: search::Search::default(),
+            counts: None,
             gestures: gestures::Gestures::default(),
             shown: None,
             drawings,
@@ -154,6 +156,7 @@ impl TouchUi {
             // Points and matches belong to the drawing they were found in.
             self.measure.clear();
             self.search = search::Search::default();
+            self.counts = None;
             if self.tool == Some(Tool::Find) {
                 self.tool = None;
             }
@@ -191,7 +194,7 @@ impl TouchUi {
                 let keep = match sheet {
                     Sheet::Layers => sheets::layers(app, &ctx, safe),
                     Sheet::Layouts => sheets::layouts(app, &ctx, safe),
-                    Sheet::More => sheets::more(app, &ctx, safe),
+                    Sheet::More => sheets::more(app, &ctx, safe, &mut self.counts),
                 };
                 if !keep {
                     self.sheet = None;
@@ -272,6 +275,7 @@ impl TouchUi {
     }
 
     fn toggle_sheet(&mut self, sheet: Sheet) {
+        self.counts = None;
         self.sheet = if self.sheet == Some(sheet) { None } else { Some(sheet) };
     }
 }

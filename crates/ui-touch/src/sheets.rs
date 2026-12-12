@@ -122,7 +122,7 @@ fn choice(ui: &mut egui::Ui, tokens: &Tokens, label: &str, current: bool) -> boo
 
 /// Display options: the grid and a white or dark drawing background. Returns false when it
 /// should close.
-pub(crate) fn more(app: &mut CadApp, ctx: &egui::Context, safe: egui::Rect) -> bool {
+pub(crate) fn more(app: &mut CadApp, ctx: &egui::Context, safe: egui::Rect, counts: &mut Option<Result<serde_json::Value, String>>) -> bool {
     let grid = app.session.settings.gridmode;
     let white = app.options.model_background == Some(egui::Color32::WHITE);
     let (mut toggle_grid, mut toggle_white) = (false, false);
@@ -130,11 +130,33 @@ pub(crate) fn more(app: &mut CadApp, ctx: &egui::Context, safe: egui::Rect) -> b
         ctx,
         "touch_more",
         safe,
-        "Display",
+        "More",
         |_| {},
         |ui| {
-            toggle_grid = widgets::switch_row(ui, "Grid", grid);
-            toggle_white = widgets::switch_row(ui, "White background", white);
+            egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
+                toggle_grid = widgets::switch_row(ui, "Grid", grid);
+                toggle_white = widgets::switch_row(ui, "White background", white);
+                if widgets::chip(ui, "Count blocks").clicked() {
+                    *counts = Some(app.run("countlist", serde_json::json!({"space": "current", "nested": true})));
+                }
+                match counts.as_ref() {
+                    Some(Ok(report)) => {
+                        let total = report["total"].as_u64().unwrap_or_default();
+                        let label = ui.label(t("Block references in this space: {n}").replace("{n}", &total.to_string()));
+                        ctx.accesskit_node_builder(label.id, |n| n.set_live(egui::accesskit::Live::Polite));
+                        if report["truncated"] == true {
+                            ui.label(t("Counts are partial because the nesting limit was reached."));
+                        }
+                        if let Some(blocks) = report["blocks"].as_object() {
+                            for (name, count) in blocks {
+                                ui.label(format!("{name}   {count}"));
+                            }
+                        }
+                    }
+                    Some(Err(error)) => { ui.label(error); }
+                    None => {}
+                }
+            });
         },
     );
     if toggle_grid {
