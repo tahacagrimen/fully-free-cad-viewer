@@ -128,7 +128,7 @@ fn presenter(mtm: MainThreadMarker) -> Option<Retained<UIViewController>> {
 /// Show the picker for drawings and SHX font files. Picked files are copied for the app ("asCopy"), so no
 /// security-scoped access is needed to read them.
 pub fn show(ctx: &egui::Context) {
-    pick(ctx, &["dwg", "dxf", "shx"], true);
+    pick(ctx, &["dwg", "dxf", "shx", "stl", "obj", "ifc", "step", "stp"], true);
 }
 pub(crate) fn pick_photo(ctx: &egui::Context) {
     pick(ctx, &["jpg", "png"], false);

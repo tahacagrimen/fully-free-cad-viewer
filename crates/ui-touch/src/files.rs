@@ -73,7 +73,13 @@ impl Drawings {
 }
 
 /// Whether a file name is a drawing the app opens.
+pub fn is_model(path: &Path) -> bool {
+    path.extension().and_then(|e| e.to_str()).is_some_and(|e| matches!(e.to_ascii_lowercase().as_str(), "stl" | "obj" | "ifc" | "step" | "stp"))
+}
 pub fn is_drawing(path: &Path) -> bool {
+    if is_model(path) {
+        return true;
+    }
     path.extension().and_then(|e| e.to_str()).is_some_and(|e| e.eq_ignore_ascii_case("dwg") || e.eq_ignore_ascii_case("dxf"))
 }
 
@@ -272,7 +278,11 @@ pub(crate) fn home(touch: &mut TouchUi, app: &mut CadApp, ctx: &egui::Context, s
     }
     if let Some(path) = open {
         touch.drawings.error = None;
-        app.open_path(&path);
+        if is_model(&path) {
+            touch.actions.push(Action::OpenModel(path));
+        } else {
+            app.open_path(&path);
+        }
     }
 }
 
@@ -285,9 +295,7 @@ fn empty(ui: &mut egui::Ui, touch: &mut TouchUi, tokens: &Tokens) {
         ui.add_space(10.0);
         ui.label(egui::RichText::new(t("No drawings yet")).size(19.0).strong().color(tokens.text));
         ui.add_space(4.0);
-        ui.label(
-            egui::RichText::new(t("Open a DWG or DXF drawing from Files. You can also choose its SHX fonts.")).size(14.0).color(tokens.text_dim),
-        );
+        ui.label(egui::RichText::new(t("Open a drawing or 3D model from Files. You can also choose SHX fonts.")).size(14.0).color(tokens.text_dim));
         ui.add_space(16.0);
         if widgets::primary(ui, "Open from Files…").clicked() {
             touch.actions.push(Action::PickFiles);

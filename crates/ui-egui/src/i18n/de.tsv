@@ -1258,3 +1258,21 @@
 	Reading the DXF	DXF wird gelesen
 	Reading objects	Objekte werden gelesen
 	Putting the drawing together	Zeichnung wird aufgebaut
+	This model exceeds the mobile triangle limit.	Dieses Modell überschreitet das Dreieckslimit für Mobilgeräte.
+	The model contains an invalid coordinate.	Das Modell enthält eine ungültige Koordinate.
+	The model exceeds the supported coordinate range.	Das Modell überschreitet den unterstützten Koordinatenbereich.
+	This model exceeds the 48 MiB mobile import limit.	Das Modell überschreitet das mobile Importlimit von 48 MiB.
+	Unsupported 3D format.	Nicht unterstütztes 3D-Format.
+	No supported model surfaces were found.	Keine unterstützten Modellflächen gefunden.
+	External model assets were not loaded.	Externe Modelldateien wurden nicht geladen.
+	Some solid operations could not be completed.	Einige Volumenoperationen wurden nicht ausgeführt.
+	Some STEP shells or faces could not be tessellated.	Einige STEP-Schalen oder Flächen konnten nicht trianguliert werden.
+	STEP assembly components are shown in their individual shell coordinates.	STEP-Bauteile werden in ihren lokalen Schalenkoordinaten angezeigt.
+	The model reader stopped.	Das Einlesen des Modells wurde angehalten.
+	Opening model…	Modell wird geöffnet…
+	3D model	3D-Modell
+	Invalid IFC mesh index.	Ungültiger IFC-Netzindex.
+	{shown} of {total} shown	{shown} von {total} sichtbar
+	Open a drawing or 3D model from Files. You can also choose SHX fonts.	Öffnen Sie eine Zeichnung oder ein 3D-Modell aus der Dateien-App. Sie können auch SHX-Schriften auswählen.
+	The 3D model could not be opened.	Das 3D-Modell konnte nicht geöffnet werden.
+	OBJ: no faces	Die OBJ-Datei hat keine Flächen.

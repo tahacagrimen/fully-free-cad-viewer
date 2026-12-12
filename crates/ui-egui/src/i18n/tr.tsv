@@ -2427,3 +2427,21 @@ menu	View	Görünüm
 	Reading the DXF	DXF okunuyor
 	Reading objects	Nesneler okunuyor
 	Putting the drawing together	Çizim hazırlanıyor
+	This model exceeds the mobile triangle limit.	Bu model mobil üçgen sınırını aşıyor.
+	The model contains an invalid coordinate.	Model geçersiz bir koordinat içeriyor.
+	The model exceeds the supported coordinate range.	Model desteklenen koordinat aralığını aşıyor.
+	This model exceeds the 48 MiB mobile import limit.	Model mobil içe aktarma sınırı olan 48 MiB’ı aşıyor.
+	Unsupported 3D format.	Desteklenmeyen 3B biçimi.
+	No supported model surfaces were found.	Desteklenen model yüzeyi bulunamadı.
+	External model assets were not loaded.	Modelin harici dosyaları yüklenmedi.
+	Some solid operations could not be completed.	Bazı katı model işlemleri tamamlanamadı.
+	Some STEP shells or faces could not be tessellated.	Bazı STEP kabukları veya yüzeyleri üçgenlere ayrılamadı.
+	STEP assembly components are shown in their individual shell coordinates.	STEP montaj parçaları kendi kabuk koordinatlarında gösteriliyor.
+	The model reader stopped.	Model okuma durdu.
+	Opening model…	Model açılıyor…
+	3D model	3B model
+	Invalid IFC mesh index.	Geçersiz IFC ağ dizini.
+	{shown} of {total} shown	{total} katmandan {shown} tanesi görünür
+	Open a drawing or 3D model from Files. You can also choose SHX fonts.	Dosyalar’dan bir çizim veya 3B model açın. SHX yazı tiplerini de seçebilirsiniz.
+	The 3D model could not be opened.	3B model açılamadı.
+	OBJ: no faces	OBJ dosyasında yüzey yok.

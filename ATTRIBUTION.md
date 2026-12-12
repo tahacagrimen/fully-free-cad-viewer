@@ -20,6 +20,7 @@ Generated-in-code assets are original and have no file to list:
   names, our own dash/spacing values);
 - the colour index palette, generated from its structure (`crates/color/src/lib.rs`);
 - the sample drawings (`crates/engine/src/sample.rs`);
+- the OBJ tetrahedron, STL and STEP triangles and IFC wall in `apps/cadview-ios/src/models/tests.rs`, original geometry written for format and rendering tests under MIT OR Apache-2.0;
 - the synthetic photo and audio headers in `crates/engine/tests/export_version_real.rs`, original test data under MIT OR Apache-2.0;
 - the synthetic SHX glyph in `apps/cadview-ios/src/platform/fonts.rs`, compiled from an original stroke in the font-import test under MIT OR Apache-2.0;
 - the synthetic two-hexagon hatch logo (`crates/io/tests/it/hatch_loop_flags.rs`, `logo`):

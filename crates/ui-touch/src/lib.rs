@@ -23,6 +23,7 @@ mod gestures;
 mod language;
 mod measure;
 mod media;
+mod model;
 mod output;
 mod save;
 mod search;
@@ -32,7 +33,8 @@ mod widgets;
 use cadcraft_ui_egui::CadApp;
 use cadcraft_ui_egui::icons::Icon;
 use cadcraft_ui_egui::theme::Tokens;
-pub use files::{Drawings, is_drawing};
+pub use files::{Drawings, is_drawing, is_model};
+pub use model::{ModelAction, model_controls};
 
 /// Height of the top bar, in points (Apple's minimum touch target is 44).
 const BAR: f32 = 52.0;
@@ -46,6 +48,7 @@ const TARGET: f32 = 44.0;
 pub enum Action {
     /// Show the system file picker so the user can import drawings.
     PickFiles,
+    OpenModel(std::path::PathBuf),
     PickPhoto,
     RecordVoice,
     FinishRecording,

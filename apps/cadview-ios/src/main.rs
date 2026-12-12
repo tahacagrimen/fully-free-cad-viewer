@@ -5,6 +5,7 @@
 //! them, imports more through the system file picker and picks up drawings other apps share.
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
+mod models;
 mod platform;
 
 use std::path::PathBuf;
@@ -47,12 +48,25 @@ struct Shell {
     touch: TouchUi,
     documents: Option<PathBuf>,
     editing_text: bool,
+    model: Option<models::Viewer>,
 }
 
 impl Shell {
-    /// Drawings picked in the system picker or shared from other apps: copied into Documents
-    /// (so they stay on the home screen) and the last one opened.
-    fn take_arrivals(&mut self) {
+    fn open_file(&mut self, path: &std::path::Path, ctx: &egui::Context) {
+        if cadcraft_ui_touch::is_model(path) {
+            self.model = Some(models::Viewer::open(path, ctx));
+            let path = path.to_string_lossy().into_owned();
+            let recent = &mut self.cad.ui.recent_files;
+            recent.retain(|name| *name != path);
+            recent.insert(0, path);
+            recent.truncate(cadcraft_ui_egui::RECENT_FILES);
+        } else {
+            self.model = None;
+            self.cad.open_path(path);
+        }
+    }
+    /// Import picks and files shared by other apps, then open the last drawing.
+    fn take_arrivals(&mut self, ctx: &egui::Context) {
         let mut arrived: Vec<PathBuf> = Vec::new();
         if let Some(docs) = &self.documents {
             arrived.extend(platform::take_inbox(docs));
@@ -96,7 +110,7 @@ impl Shell {
         }
         if let Some(last) = arrived.last() {
             self.touch.drawings.refresh();
-            self.cad.open_path(last);
+            self.open_file(last, ctx);
         }
     }
 }
@@ -105,11 +119,11 @@ impl eframe::App for Shell {
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         platform::fit_window(cadcraft_ui_egui::theme::Tokens::get().chrome);
         cadcraft_ui_egui::i18n::with_language(self.cad.language(), || {
-            self.take_arrivals();
+            self.take_arrivals(ctx);
             let active = self.touch.capturing_voice();
             // Stop as soon as the app loses focus. Keep the note for placement
             // after the user returns to the drawing.
-            if active && !ctx.input(|i| i.focused) {
+            if active && (self.model.is_some() || !ctx.input(|i| i.focused)) {
                 self.touch.media_result(platform::finish_recording().map(|bytes| ("m4a".into(), bytes)));
             } else if let Some(note) = platform::poll_recording(active) {
                 self.touch.media_result(note.map(|bytes| ("m4a".into(), bytes)));
@@ -126,17 +140,29 @@ impl eframe::App for Shell {
             insets.0.bottom = platform::keyboard_overlap() / ctx.zoom_factor();
         }
         raw.safe_area_insets = Some(insets);
+        if self.model.is_some() {
+            return;
+        }
         self.touch.raw_input_hook(raw);
         self.cad.raw_input_hook(ctx, raw);
         self.cad.before_input(ctx);
     }
     fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
         cadcraft_ui_egui::framework::before_ui(ui.ctx(), &*frame);
+        if let Some(viewer) = &mut self.model {
+            let open = cadcraft_ui_egui::i18n::with_language(self.cad.language(), || viewer.show(ui));
+            if !open {
+                self.model = None;
+                ui.ctx().request_repaint();
+            }
+            return;
+        }
         let actions = self.touch.show(&mut self.cad, ui);
         self.editing_text = ui.ctx().output(|o| o.ime.is_some());
         cadcraft_ui_egui::i18n::with_language(self.cad.language(), || {
             for action in actions {
                 match action {
+                    Action::OpenModel(path) => self.open_file(&path, ui.ctx()),
                     Action::PickPhoto => platform::pick_photo(ui.ctx()),
                     Action::RecordVoice => match platform::start_recording(ui.ctx()) {
                         Ok(()) => self.touch.recording_started(),
@@ -250,7 +276,7 @@ fn run() -> eframe::Result {
             platform::fonts::restore();
             let documents = platform::documents_dir();
             let touch = TouchUi::new(Drawings::new(documents.clone(), platform::bundled_sample()));
-            Ok(Box::new(Shell { cad, touch, documents, editing_text: false }))
+            Ok(Box::new(Shell { cad, touch, documents, editing_text: false, model: None }))
         }),
     )
 }
