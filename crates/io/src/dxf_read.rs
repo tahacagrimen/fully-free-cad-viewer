@@ -293,11 +293,6 @@ fn read_budgeted(
     // assigns one to a block entity. This preserves top-level references while letting block
     // handles be repaired before their deferred fixups are recorded.
     let mut reserved_entity_handles: HashSet<Handle> = HashSet::new();
-    let entity_records = secs.iter().filter(|s| s.name == "ENTITIES").flat_map(|s| record_slices(s.tags));
-    for h in entity_records.filter_map(|(_, tags)| tags.iter().find(|t| t.code == 5).and_then(Tag::str_ref).and_then(Handle::parse_hex)) {
-        reserved_entity_handles.try_reserve(1).map_err(|_| out_of_memory(reserved_entity_handles.len().saturating_add(1), "entity handles"))?;
-        reserved_entity_handles.insert(h);
-    }
     let mut objs = Objects::default();
     // Every handle another program's file already uses is taken before anything gets a new one:
     // its $HANDSEED can be lower than its handles, and entities made while reading (the faces of
@@ -307,30 +302,44 @@ fn read_budgeted(
     // reserved for allocation rather than followed (#913): a handle-less entity read before the
     // section that names one is placed would otherwise be given it and replace the record (#1276).
     let ours = secs.iter().any(|s| s.name == "OBJECTS" && s.tags.iter().any(|t| t.code == 3 && t.str_ref() == Some(crate::dxf_ext::HANDSEED_KEY)));
-    if ours {
-        // Its table and object records are numbered above its seed and rebuilt on save (#495),
-        // so only its entities are reserved. Reading is section by section: an entity that has
-        // no handle, or repeats one within its section, gets a fresh handle, and that must not
-        // be one an entity of a later section still names. `BLOCK` and `ENDBLK` are structural
-        // records, not entities, and are left out so they don't move the saved seed.
-        for (kind, tags) in secs.iter().filter(|s| s.name == "BLOCKS" || s.name == "ENTITIES").flat_map(|s| record_slices(s.tags)) {
-            if matches!(kind.as_str(), "BLOCK" | "ENDBLK") {
+    // Stream the handle scan. Materializing record_slices here used to allocate an
+    // offsets array, a record list and a string per entity, twice for our own files.
+    for section in &secs {
+        let top = section.name == "ENTITIES";
+        let entity_section = top || section.name == "BLOCKS";
+        if ours && !entity_section {
+            continue;
+        }
+        let mut record = None;
+        let mut first_handle = false;
+        for (i, tag) in section.tags.iter().enumerate() {
+            if i % 16384 == 0 {
+                rx.check()?;
+            }
+            if tag.code == 0 {
+                record = tag.str_ref();
+                first_handle = true;
                 continue;
             }
-            if let Some(h) = tags.iter().find(|t| t.code == 5).and_then(Tag::str_ref).and_then(Handle::parse_hex) {
-                d.bump_handseed(h);
-                d.reserve_handle(h);
+            if !matches!(tag.code, 5 | 105) {
+                continue;
             }
-        }
-    } else {
-        for s in &secs {
-            let entity_section = s.name == "BLOCKS" || s.name == "ENTITIES";
-            for t in s.tags.iter().filter(|t| t.code == 5 || t.code == 105) {
-                if let Some(h) = t.str_ref().and_then(Handle::parse_hex) {
-                    d.bump_handseed(h);
-                    if entity_section {
-                        d.reserve_handle(h);
-                    }
+            // The first group 5 wins, even when it is malformed. Group 105 is
+            // reserved only for foreign files and does not take that first slot.
+            let first = tag.code == 5 && std::mem::take(&mut first_handle);
+            let Some(h) = tag.str_ref().and_then(Handle::parse_hex) else { continue };
+            if top && first {
+                reserved_entity_handles
+                    .try_reserve(1)
+                    .map_err(|_| out_of_memory(reserved_entity_handles.len().saturating_add(1), "entity handles"))?;
+                reserved_entity_handles.insert(h);
+            }
+            // Our table, object and structural records are rebuilt above the saved
+            // seed. Only the actual entities should advance it (#495).
+            if !ours || (first && !matches!(record, Some("BLOCK" | "ENDBLK"))) {
+                d.bump_handseed(h);
+                if entity_section {
+                    d.reserve_handle(h);
                 }
             }
         }

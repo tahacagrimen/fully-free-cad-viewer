@@ -486,6 +486,12 @@ pub(crate) fn read(secs: &[SectionRef<'_>], d: &mut Drawing) {
         if matches!(*kind, "BLOCK" | "ENDBLK") {
             continue;
         }
+        // Plain geometry has no foreign payload. Avoid allocating handle and owner
+        // strings and rescanning every property of every line. Keep all candidates
+        // for extra(), including application groups and polyline vertex IDs.
+        if !t.iter().any(|tag| matches!(tag.code, 102 | 284 | 347 | 430 | 1001) || (tag.code == 91 && *kind == "LWPOLYLINE")) {
+            continue;
+        }
         let Some(hh) = head(t).handle.as_deref().and_then(handle) else { continue };
         let Some(&unknown) = ents.get(&hh) else { continue };
         let mut x = extra(kind, t, true, unknown, &kept);

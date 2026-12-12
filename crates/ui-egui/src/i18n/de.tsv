@@ -1251,3 +1251,10 @@
 	Attach Media Note	Mediennotiz anhängen
 	List Media Notes	Mediennotizen auflisten
 	Read Media Note	Mediennotiz öffnen
+	Opening {name}... {secs} s	{name} wird geöffnet... {secs} s
+	Opening {name} and {more} more... {secs} s	{name} und {more} weitere werden geöffnet... {secs} s
+	Reading the file	Datei wird gelesen
+	Converting the DWG	DWG wird konvertiert
+	Reading the DXF	DXF wird gelesen
+	Reading objects	Objekte werden gelesen
+	Putting the drawing together	Zeichnung wird aufgebaut

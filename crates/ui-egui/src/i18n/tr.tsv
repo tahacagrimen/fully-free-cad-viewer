@@ -2420,3 +2420,10 @@ menu	View	Görünüm
 	Attach Media Note	Fotoğraf veya sesli not ekle
 	List Media Notes	Fotoğraf ve sesli notları listele
 	Read Media Note	Fotoğrafı veya sesli notu aç
+	Opening {name}... {secs} s	{name} açılıyor... {secs} sn
+	Opening {name} and {more} more... {secs} s	{name} ve {more} dosya daha açılıyor... {secs} sn
+	Reading the file	Dosya okunuyor
+	Converting the DWG	DWG dönüştürülüyor
+	Reading the DXF	DXF okunuyor
+	Reading objects	Nesneler okunuyor
+	Putting the drawing together	Çizim hazırlanıyor

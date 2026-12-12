@@ -134,7 +134,8 @@ impl Opening {
         let name = first.path.file_name().unwrap_or(first.path.as_os_str()).to_string_lossy();
         let secs = first.started.elapsed().as_secs_f32();
         let more = self.jobs.len() - 1;
-        Some(if more == 0 { format!("Opening {name}... {secs:.0} s") } else { format!("Opening {name} and {more} more... {secs:.0} s") })
+        let template = if more == 0 { crate::tl!("Opening {name}... {secs} s") } else { crate::tl!("Opening {name} and {more} more... {secs} s") };
+        Some(template.replace("{secs}", &format!("{secs:.0}")).replace("{more}", &more.to_string()).replace("{name}", &name))
     }
 
     /// The stage the oldest read has reached, as the card's second line, and how far through it,
@@ -189,26 +190,36 @@ fn card_frame() -> egui::Frame {
     egui::Frame::NONE.fill(t.panel).stroke(egui::Stroke::new(1.0, t.accent)).corner_radius(6.0).inner_margin(egui::Margin::symmetric(18, 12))
 }
 
-/// The card: a spinner, `label`, the `stage` line with a bar named by it when the stage has a
-/// `fraction`, and a Cancel button. `Some` when Cancel was pressed, with whether it had the
-/// keyboard.
+/// A conversion has no reliable total. Move a segment across the track instead
+/// of reporting a made-up percentage to the user or to assistive technology.
+fn progress_bar(ui: &mut egui::Ui, fraction: Option<f32>) -> egui::Response {
+    let width = ui.available_width().clamp(1.0, 240.0);
+    if let Some(f) = fraction {
+        return ui.add(egui::ProgressBar::new(f).desired_width(width).desired_height(12.0));
+    }
+    let (track, response) = ui.allocate_exact_size(egui::vec2(width, 12.0), egui::Sense::hover());
+    response.widget_info(|| egui::WidgetInfo::new(egui::Role::ProgressIndicator));
+    let t = Tokens::get();
+    let phase = ui.input(|i| (i.time * 2.8).sin() as f32 * 0.5 + 0.5);
+    let left = track.left() + width * 0.72 * phase;
+    let segment = egui::Rect::from_min_size(egui::pos2(left, track.top()), egui::vec2(width * 0.28, track.height()));
+    ui.painter().rect_filled(track, 6.0, t.chrome_dark);
+    ui.painter().rect_filled(segment, 6.0, t.accent);
+    response
+}
+
+/// Keep Cancel reachable on narrow displays even when the file name wraps.
 fn card(ctx: &egui::Context, label: &str, stage: &str, fraction: Option<f32>) -> Option<bool> {
     let t = Tokens::get();
     let mut pressed = None;
     card_area().show(ctx, |ui| {
         card_frame().show(ui, |ui| {
-            ui.horizontal(|ui| {
-                ui.add(egui::Spinner::new().color(t.accent));
-                ui.vertical(|ui| {
-                    ui.label(egui::RichText::new(label).color(t.text));
-                    let stage_line = ui.label(egui::RichText::new(stage).color(t.text));
-                    if let Some(f) = fraction {
-                        ui.add(egui::ProgressBar::new(f).desired_width(240.0)).labelled_by(stage_line.id);
-                    }
-                });
-                let cancel = ui.button(crate::tl!("Cancel"));
-                pressed = cancel.clicked().then(|| cancel.has_focus());
-            });
+            ui.set_width((ctx.content_rect().width() - 64.0).clamp(1.0, 340.0));
+            ui.label(egui::RichText::new(label).color(t.text));
+            let stage_line = ui.label(egui::RichText::new(stage).color(t.text));
+            progress_bar(ui, fraction).labelled_by(stage_line.id);
+            let cancel = ui.add(egui::Button::new(crate::tl!("Cancel")).min_size(egui::vec2(80.0, 44.0)));
+            pressed = cancel.clicked().then(|| cancel.has_focus());
         });
     });
     pressed
@@ -792,6 +803,20 @@ mod tests {
             assert!(!h.state().opening.busy(), "the next Esc cancels it");
             let _ = std::fs::remove_dir_all(&dir);
         }
+    }
+
+    #[test]
+    fn a_conversion_shows_progress_without_announcing_an_invented_percentage() {
+        use egui_kittest::Harness;
+        use egui_kittest::kittest::{NodeT, Queryable};
+        let mut h = Harness::builder().with_size(egui::vec2(320., 460.)).build_ui(|ui| {
+            let _ = super::card(ui.ctx(), "Opening a very long drawing file name.dwg... 4 s", "Converting the DWG", None);
+        });
+        h.run_steps(2);
+        let indicator = h.get_by_role(egui::accesskit::Role::ProgressIndicator);
+        assert!(indicator.accesskit_node().numeric_value().is_none());
+        assert!(indicator.accesskit_node().label().is_some());
+        h.get_by_label(crate::tl!("Cancel")).click();
     }
 
     /// The card's bar is named by the stage line above it, so a screen reader says what it measures.

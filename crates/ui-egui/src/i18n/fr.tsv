@@ -1232,3 +1232,10 @@
 	Attach Media Note	Joindre une note multimédia
 	List Media Notes	Lister les notes multimédias
 	Read Media Note	Ouvrir une note multimédia
+	Opening {name}... {secs} s	Ouverture de {name}... {secs} s
+	Opening {name} and {more} more... {secs} s	Ouverture de {name} et {more} autres... {secs} s
+	Reading the file	Lecture du fichier
+	Converting the DWG	Conversion du DWG
+	Reading the DXF	Lecture du DXF
+	Reading objects	Lecture des objets
+	Putting the drawing together	Préparation du dessin
