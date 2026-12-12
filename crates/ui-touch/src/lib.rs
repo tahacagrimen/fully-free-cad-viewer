@@ -16,6 +16,7 @@
 //! The platform host (the iOS app) owns files: [`TouchUi::show`] returns [`Action`]s, such as
 //! "show the system file picker", for it to carry out.
 
+mod bookmarks;
 mod files;
 mod gestures;
 mod measure;
@@ -70,6 +71,7 @@ pub struct TouchUi {
     tool: Option<Tool>,
     measure: measure::Measure,
     search: search::Search,
+    bookmarks: bookmarks::Bookmarks,
     counts: Option<Result<serde_json::Value, String>>,
     save: save::Save,
     confirm_close: bool,
@@ -88,6 +90,7 @@ impl TouchUi {
             tool: None,
             measure: measure::Measure::default(),
             search: search::Search::default(),
+            bookmarks: bookmarks::Bookmarks::default(),
             counts: None,
             save: save::Save::default(),
             confirm_close: false,
@@ -163,6 +166,7 @@ impl TouchUi {
             // Points and matches belong to the drawing they were found in.
             self.measure.clear();
             self.search = search::Search::default();
+            self.bookmarks = bookmarks::Bookmarks::default();
             self.confirm_close = false;
             self.sheet = None;
             self.counts = None;
@@ -202,7 +206,7 @@ impl TouchUi {
                 let background = app.options.model_background;
                 let keep = match sheet {
                     Sheet::Layers => sheets::layers(app, &ctx, safe),
-                    Sheet::Layouts => sheets::layouts(app, &ctx, safe),
+                    Sheet::Layouts => sheets::layouts(app, &ctx, safe, &mut self.bookmarks),
                     Sheet::Save => self.save.show(app, &ctx, safe, self.drawings.dir.as_deref()),
                     Sheet::More => sheets::more(app, &ctx, safe, &mut self.counts),
                 };

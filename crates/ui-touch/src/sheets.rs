@@ -95,12 +95,13 @@ pub(crate) fn layers(app: &mut CadApp, ctx: &egui::Context, safe: egui::Rect) ->
 }
 
 /// The model / layout switcher. Returns false when it should close.
-pub(crate) fn layouts(app: &mut CadApp, ctx: &egui::Context, safe: egui::Rect) -> bool {
+pub(crate) fn layouts(app: &mut CadApp, ctx: &egui::Context, safe: egui::Rect, bookmarks: &mut crate::bookmarks::Bookmarks) -> bool {
     let tokens = Tokens::get();
     let current = app.session.state().map(|d| d.space.clone()).unwrap_or_default();
     let mut names: Vec<(String, i64)> = app.session.doc().map(|d| d.layouts.iter().map(|l| (l.name.clone(), i64::from(l.tab_order))).collect()).unwrap_or_default();
     names.sort_by_key(|(_, order)| *order);
     let mut pick: Option<String> = None;
+    let mut restored = false;
     let mut keep = widgets::sheet(
         ctx,
         "touch_layouts",
@@ -109,6 +110,7 @@ pub(crate) fn layouts(app: &mut CadApp, ctx: &egui::Context, safe: egui::Rect) -
         |_| {},
         |ui| {
             egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
+                ui.collapsing(t("Bookmarks"), |ui| { restored = bookmarks.show(app, ui); });
                 let model = matches!(current, cadcraft_doc::Space::Model);
                 if choice(ui, &tokens, t("Model"), model) {
                     pick = Some("Model".into());
@@ -122,6 +124,7 @@ pub(crate) fn layouts(app: &mut CadApp, ctx: &egui::Context, safe: egui::Rect) -
             });
         },
     );
+    if restored { return false; }
     if let Some(name) = pick {
         run(app, "layout.set", serde_json::json!({"name": name}));
         keep = false;
