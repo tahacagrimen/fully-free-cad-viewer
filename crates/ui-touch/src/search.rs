@@ -18,6 +18,8 @@ pub(crate) struct Search {
     query: String,
     /// The query the matches are for.
     searched: String,
+    replacement: String,
+    report: Option<String>,
     /// Handles (hex) of the objects holding the text, in drawing order.
     matches: Vec<serde_json::Value>,
     current: usize,
@@ -39,6 +41,7 @@ impl Search {
         }
         self.matches.clear();
         self.searched.clear();
+        self.report = None;
     }
 
     /// The bar. Returns its rect (touches there are its own) and whether it stays open.
@@ -47,6 +50,7 @@ impl Search {
         let Some(canvas) = app.canvas.rect else { return (None, true) };
         let width = canvas.width() - 24.0;
         let (mut step, mut close) = (0_isize, false);
+        let mut replace = None;
         let response = egui::Area::new(egui::Id::unique("touch_search")).order(egui::Order::Foreground).fixed_pos(canvas.min + vec2(12.0, 10.0)).show(ctx, |ui| {
             egui::Frame::NONE.fill(tokens.panel).stroke(Stroke::new(1.0, tokens.border)).corner_radius(14.0).inner_margin(egui::Margin::symmetric(10, 6)).show(ui, |ui| {
                 ui.set_width(width - 20.0);
@@ -75,6 +79,20 @@ impl Search {
                     }
                     close = widgets::bar_icon(ui, Icon::Close, "Close search").clicked();
                 });
+                ui.collapsing(t("Replace text"), |ui| {
+                    let label = ui.label(t("Replacement text"));
+                    ui.text_edit_singleline(&mut self.replacement).labelled_by(label.id);
+                    ui.add_enabled_ui(!self.matches.is_empty() && self.query.trim() == self.searched, |ui| {
+                        ui.horizontal_wrapped(|ui| {
+                            if widgets::chip(ui, "Replace in object").clicked() { replace = Some(false); }
+                            if widgets::chip(ui, "Replace all").clicked() { replace = Some(true); }
+                        });
+                    });
+                    if let Some(report) = &self.report {
+                        let label = ui.label(report);
+                        ctx.accesskit_node_builder(label.id, |n| n.set_live(egui::accesskit::Live::Polite));
+                    }
+                });
                 let note = match (&self.error, self.searched.is_empty(), self.matches.len()) {
                     (Some(e), ..) => Some(e.clone()),
                     (None, false, 0) => Some(t("No text matches.").to_owned()),
@@ -90,7 +108,28 @@ impl Search {
             return (Some(response.response.rect), false);
         }
         let query = self.query.trim().to_owned();
-        if query != self.searched {
+        if let Some(all) = replace {
+            let handles = if all { self.matches.as_slice() } else { self.matches.get(self.current..=self.current).unwrap_or_default() };
+            let mut writable = Vec::new();
+            if let Some(doc) = app.session.try_doc() {
+                for handle in handles {
+                    if let Some(entity) = handle.as_str().and_then(cadcraft_doc::Handle::parse_hex).and_then(|h| doc.entity(h))
+                        && !doc.layer(&entity.common.layer).is_some_and(|layer| layer.locked) {
+                        writable.push(handle);
+                    }
+                }
+            }
+            let skipped = handles.len() - writable.len();
+            match app.run("find", serde_json::json!({"find":query, "replace":self.replacement, "handles":writable})) {
+                Ok(result) => {
+                    self.search(app, &query);
+                    self.report = Some(t("Replaced {n} occurrences. Locked objects skipped: {locked}.")
+                        .replace("{n}", &result["total"].to_string()).replace("{locked}", &skipped.to_string()));
+                }
+                Err(e) => self.error = Some(e),
+            }
+        } else if query != self.searched {
+            self.report = None;
             self.search(app, &query);
         } else if step != 0 && !self.matches.is_empty() {
             let n = self.matches.len() as isize;
