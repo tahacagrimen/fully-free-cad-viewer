@@ -11,6 +11,17 @@ use cadcraft_ui_egui::icons::Icon;
 
 use crate::{Action, TouchUi, widgets};
 
+mod manage;
+
+#[derive(Default, PartialEq, Eq, Clone, Copy)]
+enum Order {
+    #[default]
+    Modified,
+    Name,
+    Recent,
+}
+
+
 /// How often the folder is listed again while the home screen shows (files can arrive from the
 /// Files app or from another app at any time).
 const RESCAN: Duration = Duration::from_secs(2);
@@ -26,6 +37,9 @@ pub struct Drawings {
     /// The last error to show (a file that would not open, a failed import).
     pub error: Option<String>,
     entries: Vec<Entry>,
+    order: Order,
+    manage: bool,
+    edit: Option<manage::Edit>,
     scanned: Option<Instant>,
 }
 
@@ -52,6 +66,9 @@ impl Drawings {
         }
         self.scanned = Some(Instant::now());
         self.entries = self.dir.as_deref().map(list).unwrap_or_default();
+        if self.order == Order::Name {
+            self.entries.sort_by_cached_key(|e| e.name.to_lowercase());
+        }
     }
 }
 
@@ -76,7 +93,7 @@ fn list(dir: &Path) -> Vec<Entry> {
             })
         })
         .collect();
-    entries.sort_by_key(|e| std::cmp::Reverse(e.modified));
+    entries.sort_by(|a, b| b.modified.cmp(&a.modified).then_with(|| a.name.cmp(&b.name)));
     entries
 }
 
@@ -158,7 +175,8 @@ pub(crate) fn home(touch: &mut TouchUi, app: &mut CadApp, ctx: &egui::Context, s
                 ui.add_space(10.0);
                 egui::Frame::NONE.fill(tokens.warn.gamma_multiply(0.25)).corner_radius(10.0).inner_margin(10).show(ui, |ui| {
                     ui.set_width(ui.available_width());
-                    ui.label(egui::RichText::new(error).color(tokens.text));
+                    let label = ui.label(egui::RichText::new(error).color(tokens.text));
+                    ui.ctx().accesskit_node_builder(label.id, |node| node.set_live(egui::accesskit::Live::Polite));
                 });
             }
             if touch.drawings.entries.is_empty() {
@@ -166,11 +184,43 @@ pub(crate) fn home(touch: &mut TouchUi, app: &mut CadApp, ctx: &egui::Context, s
             }
             egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
                 if !touch.drawings.entries.is_empty() {
-                    section(ui, tokens, "On this device");
-                    for entry in &touch.drawings.entries {
+                    ui.horizontal_wrapped(|ui| {
+                        for (order, label) in [(Order::Modified, "Modified"), (Order::Name, "Name"), (Order::Recent, "Recent")] {
+                            if widgets::segment(ui, label, touch.drawings.order == order).clicked() {
+                                touch.drawings.order = order;
+                                touch.drawings.refresh();
+                            }
+                        }
+                        if widgets::segment(ui, "Manage", touch.drawings.manage).clicked() {
+                            touch.drawings.manage = !touch.drawings.manage;
+                        }
+                    });
+                    let entries = &touch.drawings.entries;
+                    let shown: Vec<_> = if touch.drawings.order == Order::Recent {
+                        app.ui.recent_files.iter().filter_map(|p| entries.iter().find(|e| e.path == Path::new(p))).collect()
+                    } else {
+                        entries.iter().collect()
+                    };
+                    if shown.is_empty() {
+                        ui.label(t("No recently opened drawings."));
+                    }
+                    for entry in shown {
                         let detail = format!("{}  ·  {}", when(entry.modified), size(entry.bytes));
                         if drawing_row(ui, tokens, &entry.path, &entry.name, &detail) {
                             open = Some(entry.path.clone());
+                        }
+                        if touch.drawings.manage {
+                            ui.push_id(&entry.path, |ui| {
+                                ui.horizontal(|ui| {
+                                    if widgets::chip(ui, "Rename").clicked() {
+                                        let stem = entry.path.file_stem().unwrap_or_default().to_string_lossy().into_owned();
+                                        touch.drawings.edit = Some(manage::Edit::Rename { path: entry.path.clone(), stem });
+                                    }
+                                    if widgets::chip(ui, "Delete").clicked() {
+                                        touch.drawings.edit = Some(manage::Edit::Delete(entry.path.clone()));
+                                    }
+                                });
+                            });
                         }
                     }
                 }
@@ -183,6 +233,30 @@ pub(crate) fn home(touch: &mut TouchUi, app: &mut CadApp, ctx: &egui::Context, s
             });
         });
     });
+    if let Some(edit) = &mut touch.drawings.edit {
+        let (close, change) = edit.show(ctx);
+        if close {
+            touch.drawings.edit = None;
+        }
+        match change {
+            Some(Ok((old, new))) => {
+                app.ui.recent_files.retain_mut(|p| {
+                    if Path::new(p) != old {
+                        return true;
+                    }
+                    if let Some(path) = &new {
+                        *p = path.to_string_lossy().into_owned();
+                    }
+                    new.is_some()
+                });
+                touch.drawings.error = None;
+                touch.drawings.refresh();
+                touch.actions.push(Action::SavePreferences);
+            }
+            Some(Err(e)) => touch.drawings.error = Some(e),
+            None => {}
+        }
+    }
     if let Some(path) = open {
         touch.drawings.error = None;
         app.open_path(&path);

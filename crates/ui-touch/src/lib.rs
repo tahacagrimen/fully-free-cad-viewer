@@ -148,6 +148,7 @@ impl TouchUi {
         let shown = app.session.state().ok().map(|d| (app.session.active, d.title.clone()));
         if shown != self.shown && app.canvas.rect.is_some() {
             if shown.is_some() {
+                self.actions.push(Action::SavePreferences);
                 run(app, "zoom", serde_json::json!({"mode": "extents"}));
             }
             // Points and matches belong to the drawing they were found in.
