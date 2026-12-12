@@ -1,4 +1,4 @@
-//! CAD View: a free CAD viewer for iOS, running the CADCraft `CadApp` through eframe (winit + wgpu
+//! CAD Free View: a free CAD viewer for iOS, running the CADCraft `CadApp` through eframe (winit + wgpu
 //! on Metal) with the touch front end of `cadcraft-ui-touch` around it.
 //!
 //! Drawings live in the app's Documents folder (shown by the Files app); the home screen lists
@@ -157,7 +157,7 @@ fn run() -> eframe::Result {
         });
     }
     eframe::run_native(
-        "CAD View",
+        "CAD Free View",
         options,
         Box::new(|cc| {
             cadcraft_ui_egui::framework::install_headless(&cc.egui_ctx);

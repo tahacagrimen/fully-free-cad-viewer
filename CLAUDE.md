@@ -8,7 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this fork is
 
-**CAD View** (working name; the final name is not decided) is a free iOS viewer for DWG/DXF built on CADCraft. It has no ads, in-app purchases, accounts or backend. The roadmap is issue #1 on `tahacagrimen/fully-free-cad-viewer`.
+**CAD Free View** is a free iOS viewer for DWG/DXF built on CADCraft. It has no ads, in-app purchases, accounts or backend. The roadmap is issue #1 on `tahacagrimen/fully-free-cad-viewer`.
 
 - The app name and user-visible feature names must not use "DWG", "FastView", "AutoCAD" or the ArtCraft brand.
 - Clean room: never copy another viewer's code, assets or wording.

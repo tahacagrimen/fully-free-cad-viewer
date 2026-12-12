@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Build CAD View for iOS and assemble the .app bundle (no Xcode project: cargo builds the
+# Build CAD Free View for iOS and assemble the .app bundle (no Xcode project: cargo builds the
 # executable, which owns main(); this script adds Info.plist, the icon catalog and the sample
 # drawing, then signs).
 #
@@ -51,23 +51,21 @@ cp examples/apartment.dxf "$app/sample.dxf"
 # App icon: compile an asset catalog from the 1024-pixel master with actool, which also writes the
 # icon keys into a partial Info.plist that is merged into the bundle's.
 icon=$app_dir/ios/AppIcon.png
-if [[ -f $icon ]]; then
-  work=$(mktemp -d)
-  set=$work/Assets.xcassets/AppIcon.appiconset
-  mkdir -p "$set"
-  cp "$icon" "$set/AppIcon.png"
-  cat > "$set/Contents.json" <<'JSON'
+work=$(mktemp -d)
+set=$work/Assets.xcassets/AppIcon.appiconset
+mkdir -p "$set"
+cp "$icon" "$set/AppIcon.png"
+cat > "$set/Contents.json" <<'JSON'
 { "images": [ { "filename": "AppIcon.png", "idiom": "universal", "platform": "ios", "size": "1024x1024" } ],
-  "info": { "author": "xcode", "version": 1 } }
+"info": { "author": "xcode", "version": 1 } }
 JSON
-  platform=iphonesimulator
-  [[ $mode == device ]] && platform=iphoneos
-  xcrun actool "$work/Assets.xcassets" --compile "$app" --platform "$platform" \
-    --minimum-deployment-target 17.0 --target-device iphone --target-device ipad \
-    --app-icon AppIcon --output-partial-info-plist "$work/icon.plist" >/dev/null
-  /usr/libexec/PlistBuddy -c "Merge $work/icon.plist" "$app/Info.plist" >/dev/null
-  rm -rf "$work"
-fi
+platform=iphonesimulator
+[[ $mode == device ]] && platform=iphoneos
+xcrun actool "$work/Assets.xcassets" --compile "$app" --platform "$platform" \
+  --minimum-deployment-target 17.0 --target-device iphone --target-device ipad \
+  --app-icon AppIcon --output-partial-info-plist "$work/icon.plist" >/dev/null
+/usr/libexec/PlistBuddy -c "Merge $work/icon.plist" "$app/Info.plist" >/dev/null
+rm -rf "$work"
 
 if [[ $mode == device ]]; then
   : "${CODESIGN_IDENTITY:?set CODESIGN_IDENTITY to your Apple Development signing identity}"

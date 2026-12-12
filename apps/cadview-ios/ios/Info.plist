@@ -7,9 +7,9 @@
 	<key>CFBundleIdentifier</key>
 	<string>$(BUNDLE_ID)</string>
 	<key>CFBundleName</key>
-	<string>CAD View</string>
+	<string>CAD Free View</string>
 	<key>CFBundleDisplayName</key>
-	<string>CAD View</string>
+	<string>CAD Free View</string>
 	<key>CFBundleExecutable</key>
 	<string>cadview-ios</string>
 	<key>CFBundlePackageType</key>
@@ -18,31 +18,6 @@
 	<string>$(VERSION)</string>
 	<key>CFBundleVersion</key>
 	<string>$(BUILD)</string>
-	<key>CFBundleIcons</key>
-	<dict>
-		<key>CFBundlePrimaryIcon</key>
-		<dict>
-			<key>CFBundleIconFiles</key>
-			<array>
-				<string>AppIcon60x60</string>
-			</array>
-			<key>CFBundleIconName</key>
-			<string>AppIcon</string>
-		</dict>
-	</dict>
-	<key>CFBundleIcons~ipad</key>
-	<dict>
-		<key>CFBundlePrimaryIcon</key>
-		<dict>
-			<key>CFBundleIconFiles</key>
-			<array>
-				<string>AppIcon60x60</string>
-				<string>AppIcon76x76</string>
-			</array>
-			<key>CFBundleIconName</key>
-			<string>AppIcon</string>
-		</dict>
-	</dict>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>MinimumOSVersion</key>
@@ -70,7 +45,7 @@
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 
-	<!-- The app's Documents folder appears in the Files app ("On My iPhone > CAD View"). -->
+	<!-- The app's Documents folder appears in the Files app ("On My iPhone > CAD Free View"). -->
 	<key>UIFileSharingEnabled</key>
 	<true/>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
