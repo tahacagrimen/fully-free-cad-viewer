@@ -50,7 +50,8 @@ Known failure from upstream, not ours: `cargo test -p cadcraft-ui-egui` fails `o
 - DWG is converted in-process (`dwg_worker::allow_in_process`), because iOS has no child processes. A file that makes the third-party reader abort ends the whole app.
 
 **Platform modules (`src/platform/`):**
-- These are the only places `unsafe` is allowed: `ios_picker.rs` (UIDocumentPicker) and `ios_window.rs`.
+- These are the only places `unsafe` is allowed: `ios_picker.rs` (UIDocumentPicker), `ios_scene.rs` and `ios_window.rs`.
+- iOS 27 ends an app built with its SDK at launch unless it adopts scenes, and winit 0.30 makes its window without one. `Info.plist` names the scene delegate in `ios_scene.rs`, and `ios_window` puts winit's window in the scene. Files from other apps arrive at the scene delegate, not at an application delegate.
 - The app draws on the whole screen. winit 0.30 reports the safe area as `inner_size()` while the layer covers the full window, so `ios_window::cover_the_screen` gives winit's window class zero `safeAreaInsets` before the first frame. The real insets and the system's appearance come from a clear probe window behind it and reach egui through `raw_input_hook`.
 - `ios_window::fit` runs once a frame. It also sets the window's light or dark style from `TouchUi::top_color`, so the status bar stays readable on the drawing. Call `ios_window::dress` on every controller the app presents, so it follows the app's theme instead.
 - Drawings live in `Documents` (the Files app shows that folder). Shared files arrive through `Documents/Inbox`.
@@ -82,6 +83,7 @@ Known failure from upstream, not ours: `cargo test -p cadcraft-ui-egui` fails `o
 
 - Verify UI changes in the iOS Simulator: build with `bundle.sh`, install with `xcrun simctl install`, launch with `simctl launch`.
 - Taps sent right after opening a drawing can land while it is still loading and get lost. Wait about 2 s before the next tap.
+- Before a TestFlight upload, launch the build in a simulator whose iOS is as new as the SDK: UIKit enforces some rules only there. The iPhone 17 Pro with iOS 26 let a build through that crashed on every iOS 27 phone.
 - Check light and dark, and turn the phone both ways: the drawing must be fitted again each time.
 - Never wrap `simctl launch --console-pty` in `timeout`: it kills the app, which looks like a crash.
 - The simulator tool's `text` action refuses to paste. Type by tapping the on-screen keyboard keys.

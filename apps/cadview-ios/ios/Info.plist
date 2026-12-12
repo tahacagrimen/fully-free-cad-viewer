@@ -41,6 +41,25 @@
 	<false/>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Record a voice note to attach to your drawing.</string>
+	<!-- iOS 27 ends an app built with its SDK at launch unless it adopts scenes. The delegate is
+	     in src/platform/ios_scene.rs. -->
+	<key>UIApplicationSceneManifest</key>
+	<dict>
+		<key>UIApplicationSupportsMultipleScenes</key>
+		<false/>
+		<key>UISceneConfigurations</key>
+		<dict>
+			<key>UIWindowSceneSessionRoleApplication</key>
+			<array>
+				<dict>
+					<key>UISceneConfigurationName</key>
+					<string>Main</string>
+					<key>UISceneDelegateClassName</key>
+					<string>CADViewSceneDelegate</string>
+				</dict>
+			</array>
+		</dict>
+	</dict>
 	<key>UILaunchScreen</key>
 	<dict/>
 	<key>UIRequiresFullScreen</key>

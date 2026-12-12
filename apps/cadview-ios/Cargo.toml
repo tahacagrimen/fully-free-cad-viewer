@@ -8,8 +8,8 @@ rust-version = "1.95"
 publish = false
 
 # The workspace forbids unsafe code, and `forbid` can't be relaxed for one module. This app needs
-# it in the two modules that call UIKit (`src/platform/ios_picker.rs` and `ios_window.rs`, see
-# AGENTS.md), so it denies unsafe code here and those modules alone allow it. The other lints are
+# it in the modules that call UIKit (`src/platform/ios_picker.rs`, `ios_scene.rs` and
+# `ios_window.rs`, see AGENTS.md), so it denies unsafe code here and those modules alone allow it. The other lints are
 # the workspace's.
 [lints.rust]
 unsafe_code = "deny"
@@ -46,7 +46,7 @@ eframe = { workspace = true, features = ["wgpu", "persistence", "accesskit"] }
 [target.'cfg(target_os = "ios")'.dependencies]
 objc2 = "0.6"
 objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSData", "NSDictionary", "NSEnumerator", "NSLocale", "NSValue", "NSObject", "NSSet", "NSString", "NSURL"] }
-objc2-ui-kit = { version = "0.3", default-features = false, features = ["std", "block2", "objc2-core-foundation", "objc2-uniform-type-identifiers", "UIApplication", "UIActivity", "UIActivityViewController", "UIPresentationController", "UIPopoverPresentationController", "UIPrintInteractionController", "UIDocumentPickerViewController", "UIDocumentInteractionController", "UIGeometry", "UIFeedbackGenerator", "UIImage", "UIImagePickerController", "UIInterface", "UINavigationController", "UISelectionFeedbackGenerator", "UITraitCollection", "UIKeyboardLayoutGuide", "UILayoutGuide", "UITrackingLayoutGuide", "UIResponder", "UIScene", "UIScreen", "UIView", "UIViewController", "UIWindow", "UIWindowScene", "UIWindowSceneGeometry"] }
+objc2-ui-kit = { version = "0.3", default-features = false, features = ["std", "block2", "objc2-core-foundation", "objc2-uniform-type-identifiers", "UIApplication", "UIActivity", "UIActivityViewController", "UIPresentationController", "UIPopoverPresentationController", "UIPrintInteractionController", "UIDocumentPickerViewController", "UIDocumentInteractionController", "UIGeometry", "UIFeedbackGenerator", "UIImage", "UIImagePickerController", "UIInterface", "UINavigationController", "UISelectionFeedbackGenerator", "UITraitCollection", "UIKeyboardLayoutGuide", "UILayoutGuide", "UITrackingLayoutGuide", "UIResponder", "UIOpenURLContext", "UIScene", "UISceneOptions", "UISceneSession", "UIScreen", "UIView", "UIViewController", "UIWindow", "UIWindowScene", "UIWindowSceneGeometry"] }
 objc2-core-foundation = { version = "0.3", default-features = false, features = ["std", "CFCGTypes"] }
 objc2-uniform-type-identifiers = { version = "0.3", default-features = false, features = ["std", "UTType"] }
 

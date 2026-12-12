@@ -12,12 +12,22 @@ pub(crate) mod fonts;
 #[cfg(target_os = "ios")]
 mod ios_picker;
 #[cfg(target_os = "ios")]
+mod ios_scene;
+#[cfg(target_os = "ios")]
 mod ios_window;
 
-/// Let the app draw on the whole screen. Call before the first frame.
-pub fn cover_the_screen() {
+/// Tell the system about the app's scene. Call before the app starts.
+pub fn adopt_scenes() {
     #[cfg(target_os = "ios")]
-    ios_window::cover_the_screen();
+    ios_scene::register();
+}
+
+/// Show the app's window and let it draw on the whole screen. Call before the first frame.
+pub fn cover_the_screen(cc: &eframe::CreationContext<'_>) {
+    #[cfg(target_os = "ios")]
+    ios_window::cover_the_screen(cc);
+    #[cfg(not(target_os = "ios"))]
+    let _ = cc;
 }
 
 /// Keep the window as large as the screen gives it, with status bar symbols that are readable on

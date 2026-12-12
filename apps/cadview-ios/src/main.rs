@@ -242,6 +242,7 @@ fn main() {
 
 fn run() -> eframe::Result {
     install_io();
+    platform::adopt_scenes();
     // eframe has no default storage folder on iOS; the window always fills the screen.
     let mut options = eframe::NativeOptions { persistence_path: platform::settings_file(), persist_window: false, ..Default::default() };
     // wgpu's default limits ask for more than some Apple GPUs report (the iOS simulator's Metal
@@ -279,7 +280,7 @@ fn run() -> eframe::Result {
             }
             // After the saved preferences, which may name panels the touch screens hide.
             TouchUi::prepare(&mut cad);
-            platform::cover_the_screen();
+            platform::cover_the_screen(cc);
             platform::receive_urls(&cc.egui_ctx);
             platform::fonts::restore();
             let documents = platform::documents_dir();

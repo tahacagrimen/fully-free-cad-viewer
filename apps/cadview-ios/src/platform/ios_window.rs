@@ -6,17 +6,22 @@
 //! window class zero safe-area insets, which makes the two sizes agree on the whole window. The
 //! real insets come from a clear window behind it, and the app passes them to egui.
 //!
-//! Only module besides `ios_picker` that calls UIKit; every call is on the main thread.
+//! winit also makes its window without a scene, so [`cover_the_screen`] and [`enter`] put it in
+//! one. Every call is on the main thread.
 
 #![allow(unsafe_code)]
 
 use std::cell::{Cell, RefCell};
+use std::ptr::NonNull;
+
+use eframe::wgpu::rwh::{HasWindowHandle, RawWindowHandle};
 
 use objc2::rc::Retained;
 use objc2::runtime::{AnyClass, AnyObject, Imp, ProtocolObject, Sel};
 use objc2::{MainThreadMarker, MainThreadOnly, sel};
 use objc2_ui_kit::{
-    UIApplication, UICoordinateSpace, UIEdgeInsets, UITraitEnvironment, UIUserInterfaceStyle, UIViewController, UIWindow, UIWindowScene,
+    UIApplication, UICoordinateSpace, UIEdgeInsets, UIScene, UITraitEnvironment, UIUserInterfaceStyle, UIView, UIViewController, UIWindow,
+    UIWindowScene,
 };
 
 struct Windows {
@@ -49,10 +54,39 @@ extern "C-unwind" fn no_insets(_window: *mut AnyObject, _selector: Sel) -> UIEdg
     UIEdgeInsets { top: 0.0, left: 0.0, bottom: 0.0, right: 0.0 }
 }
 
-/// Make winit report the whole window as its inner size. Call once its window exists, before the
-/// first frame.
-pub(super) fn cover_the_screen() {
+/// winit's window. Its view is only in it once it was shown, so it may have to be found from the
+/// view's controller.
+fn winit_window(handle: &impl HasWindowHandle) -> Option<Retained<UIWindow>> {
+    let RawWindowHandle::UiKit(handle) = handle.window_handle().ok()?.as_raw() else { return None };
+    let view: NonNull<UIView> = handle.ui_view.cast();
+    // SAFETY: winit's handle holds its UIView, which lives as long as the window; this is the main
+    // thread, as the caller checked.
+    unsafe { view.as_ref() }.window()
+}
+
+/// Show the app's windows in `scene`, which the system just connected.
+pub(super) fn enter(scene: &UIScene) {
+    let Some(scene) = scene.downcast_ref::<UIWindowScene>() else { return };
+    WINDOWS.with_borrow(|slot| {
+        if let Some(windows) = slot {
+            windows.probe.setWindowScene(Some(scene));
+            windows.drawing.setWindowScene(Some(scene));
+            windows.drawing.makeKeyAndVisible();
+        }
+    });
+}
+
+/// Show winit's window in the app's scene and make winit report all of it as its inner size. Call
+/// once the window exists, before the first frame.
+pub(super) fn cover_the_screen(handle: &impl HasWindowHandle) {
     let Some(mtm) = MainThreadMarker::new() else { return };
+    let window = winit_window(handle);
+    if let (Some(window), Some(scene)) = (&window, active_scene(mtm))
+        && window.windowScene().is_none()
+    {
+        window.setWindowScene(Some(&scene));
+        window.makeKeyAndVisible();
+    }
     let Some(class) = AnyClass::get(c"WinitUIWindow") else {
         log::warn!("winit's window class was not found");
         return;
@@ -68,7 +102,7 @@ pub(super) fn cover_the_screen() {
         log::warn!("the window keeps its safe area");
     }
     // The surface may have been made for the smaller size: lay out again, which reports the new one.
-    if let Some(view) = active_scene(mtm).and_then(|s| s.keyWindow()).and_then(|w| w.rootViewController()).and_then(|c| c.viewIfLoaded()) {
+    if let Some(view) = window.and_then(|w| w.rootViewController()).and_then(|c| c.viewIfLoaded()) {
         view.setNeedsLayout();
     }
 }
