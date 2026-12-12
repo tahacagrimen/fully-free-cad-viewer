@@ -115,7 +115,7 @@ fn annotations_round_trip_on_their_own_layer_and_each_undoes_in_one_step() {
     let mut s = Session::new();
     s.execute("layer.new", &json!({"name":"Walls","current":true})).unwrap();
     s.execute("line", &json!({"points":[[0,0],[10,5]]})).unwrap();
-    for kind in ["text", "leader", "line", "arrow", "rectangle", "ellipse", "cloud"] {
+    for kind in ["text", "leader", "line", "arrow", "rectangle", "ellipse", "freehand", "cloud"] {
         let points = match kind {
             "text" => json!([[1, 2]]),
             "freehand" => json!([[2, 0], [3, 3], [4, 1]]),

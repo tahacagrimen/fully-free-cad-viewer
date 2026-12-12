@@ -23,14 +23,20 @@ const MARKUP: &[(&str, &str)] = &[
     ("text", "Text"),
     ("leader", "Leader"),
     ("cloud", "Revision cloud"),
+    ("freehand", "Freehand"),
 ];
 impl Drafting {
     pub(crate) fn start(&mut self) {
         *self = Self { tool: "line", ..Default::default() };
     }
 
+    pub(crate) fn freehand(&self) -> bool {
+        self.tool == "freehand"
+    }
+
     fn hint(&self) -> &'static str {
         match (self.tool, self.first.is_some()) {
+            ("freehand", _) => "Draw a stroke with one finger.",
             ("text", _) => "Enter a note and tap its position.",
             ("leader", false) => "Enter a note and tap the arrow tip.",
             ("leader", true) => "Tap the note position.",
@@ -39,12 +45,15 @@ impl Drafting {
         }
     }
 
-    pub(crate) fn show(&mut self, app: &CadApp, ctx: &egui::Context) -> (Option<Rect>, bool) {
+    pub(crate) fn show(&mut self, app: &CadApp, ctx: &egui::Context, stroke: &[egui::Pos2]) -> (Option<Rect>, bool) {
         let Some(canvas) = app.canvas.rect else { return (None, true) };
         let tokens = Tokens::get();
         let paint = ctx.layer_painter(egui::LayerId::new(egui::Order::Middle, egui::Id::unique("drafting_marks"))).with_clip_rect(canvas);
         if let (Some((p, _)), Some(xf)) = (&self.first, app.canvas.xf) {
             paint.circle_stroke(xf.to_screen(*p), 7.0, Stroke::new(2.0, tokens.snap));
+        }
+        if self.freehand() && stroke.len() > 1 {
+            paint.line(stroke.to_vec(), Stroke::new(2.0, tokens.snap));
         }
         let mut keep = true;
         let card = egui::Area::new(egui::Id::unique("drafting_card"))
@@ -103,7 +112,17 @@ impl Drafting {
         }
     }
 
+    pub(crate) fn stroke(&mut self, app: &mut CadApp, positions: &[egui::Pos2]) {
+        let Some(xf) = app.canvas.xf else { return };
+        let points = positions.iter().map(|p| xf.to_world(*p)).collect::<Vec<_>>();
+        let result = app.run("markup", json!({"kind":"freehand","points":points})).map(|_| true);
+        self.report(result);
+    }
+
     fn mark(&mut self, app: &mut CadApp, point: Vec2) -> Result<bool, String> {
+        if self.freehand() {
+            return Ok(false);
+        }
         if matches!(self.tool, "text" | "leader") && self.text.trim().is_empty() {
             return Err(t("Enter a note first.").into());
         }

@@ -131,7 +131,12 @@ impl TouchUi {
     /// `CadApp::raw_input_hook`): a one-finger touch on the canvas becomes a middle-button drag.
     pub fn raw_input_hook(&mut self, raw: &mut egui::RawInput) {
         let canvas_active = self.sheet.is_none() && !self.confirm_close;
-        self.gestures.rewrite(raw, canvas_active, canvas_active && self.tool == Some(Tool::Measure));
+        if canvas_active && self.tool == Some(Tool::Markup) && self.drafting.freehand() {
+            self.gestures.trace(raw);
+        } else {
+            self.gestures.clear_stroke();
+            self.gestures.rewrite(raw, canvas_active, canvas_active && self.tool == Some(Tool::Measure));
+        }
     }
 
     /// Draw one frame: bars and sheets, the app's canvas in between, and the home screen when no
@@ -175,6 +180,7 @@ impl TouchUi {
             self.sheet = None;
             self.counts = None;
             self.tool = None;
+            self.gestures.clear_stroke();
             self.shown = shown;
         }
         let mut over_canvas = Vec::new();
@@ -199,7 +205,10 @@ impl TouchUi {
                     for tap in taps {
                         self.drafting.tap(app, tap.at);
                     }
-                    let (rect, keep) = self.drafting.show(app, &ctx);
+                    for stroke in self.gestures.take_strokes() {
+                        self.drafting.stroke(app, &stroke);
+                    }
+                    let (rect, keep) = self.drafting.show(app, &ctx, self.gestures.stroke());
                     over_canvas.extend(rect);
                     if egui::Popup::is_any_open(&ctx) {
                         over_canvas.extend(app.canvas.rect);

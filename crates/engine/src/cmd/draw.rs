@@ -41,7 +41,7 @@ pub(crate) use text::{justify, justify_prompt};
 pub fn specs() -> Vec<CommandSpec> {
     vec![
         CommandSpec::new("markup", "Drawing Markup", markup::run)
-            .params("{kind: text|leader|line|arrow|rectangle|ellipse|cloud, points: [[x,y],...], text?, height?}"),
+            .params("{kind: text|leader|line|arrow|rectangle|ellipse|freehand|cloud, points: [[x,y],...], text?, height?}"),
         CommandSpec::new("line", "Line", run_line)
             .menu(&["Draw", "Line"])
             .alias(&["l"])

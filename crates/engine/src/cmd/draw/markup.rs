@@ -8,10 +8,12 @@ const LAYER: &str = "Markup";
 pub(super) fn run(s: &mut Session, p: &Value) -> Result<Value> {
     let kind = str_param(p, "kind").unwrap_or("");
     let points = points_param(p, "points").ok_or_else(|| bad("markup", "points are required"))?;
+    let first = points.first().ok_or_else(|| bad("markup", "pick a point"))?;
     let text = str_param(p, "text").unwrap_or("").trim();
     let (command, mut args) = match (kind, points.as_slice()) {
         ("text", [at]) if !text.is_empty() => ("text", json!({"at":at,"text":text})),
         ("leader", [a, b]) if a != b && !text.is_empty() => ("leader", json!({"points":[a,b],"text":text})),
+        ("freehand", pts) if (2..=65_536).contains(&pts.len()) && pts.iter().any(|p| p != first) => ("pline", json!({"vertices":pts,"width":0})),
         ("line", [a, b]) if a != b => ("line", json!({"points":[a,b]})),
         ("arrow", [tail, tip]) if tail != tip => ("leader", json!({"points":[tip,tail]})),
         ("rectangle" | "cloud" | "ellipse", [a, b]) if a.x != b.x && a.y != b.y => {

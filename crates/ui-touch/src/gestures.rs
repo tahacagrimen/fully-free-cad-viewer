@@ -45,6 +45,9 @@ pub(crate) struct Gestures {
     fingers: usize,
     /// Taps since the last [`Gestures::take_taps`].
     taps: Vec<Tap>,
+    stroke: Vec<egui::Pos2>,
+    completed: Vec<Vec<egui::Pos2>>,
+    tracing: bool,
 }
 
 impl Gestures {
@@ -58,6 +61,60 @@ impl Gestures {
 
     pub(crate) fn set_over_canvas(&mut self, rects: Vec<egui::Rect>) {
         self.over = rects;
+    }
+
+    pub(crate) fn stroke(&self) -> &[egui::Pos2] {
+        &self.stroke
+    }
+
+    pub(crate) fn take_strokes(&mut self) -> Vec<Vec<egui::Pos2>> {
+        std::mem::take(&mut self.completed)
+    }
+
+    pub(crate) fn clear_stroke(&mut self) {
+        self.tracing = false;
+        self.stroke.clear();
+        self.completed.clear();
+    }
+
+    /// A single touch on the drawing traces ink in freehand mode. Other controls keep
+    /// their clicks, and a second finger cancels the stroke so pinch can zoom.
+    pub(crate) fn trace(&mut self, raw: &mut egui::RawInput) {
+        raw.events.retain(|event| {
+            let egui::Event::Touch { phase, pos, .. } = event else {
+                return !(self.tracing && matches!(event, egui::Event::PointerButton { .. } | egui::Event::PointerMoved(_)));
+            };
+            match phase {
+                egui::TouchPhase::Start => {
+                    self.fingers += 1;
+                    self.tracing = self.fingers == 1 && self.canvas.is_some_and(|c| c.contains(*pos)) && !self.over.iter().any(|r| r.contains(*pos));
+                    self.stroke.clear();
+                    if self.tracing {
+                        self.stroke.push(*pos);
+                    }
+                }
+                egui::TouchPhase::Move
+                    if self.tracing && self.stroke.len() < 65_535 && self.stroke.last().is_some_and(|p| p.distance(*pos) >= 1.0) =>
+                {
+                    self.stroke.push(*pos);
+                }
+                egui::TouchPhase::End | egui::TouchPhase::Cancel => {
+                    self.fingers = self.fingers.saturating_sub(1);
+                    if self.tracing && *phase == egui::TouchPhase::End {
+                        if self.stroke.last() != Some(pos) {
+                            self.stroke.push(*pos);
+                        }
+                        if self.stroke.len() > 1 {
+                            self.completed.push(std::mem::take(&mut self.stroke));
+                        }
+                    }
+                    self.tracing = false;
+                    self.stroke.clear();
+                }
+                _ => {}
+            }
+            true
+        });
     }
 
     /// Rewrite this frame's events. `enabled` is false while a sheet covers part of the canvas;
@@ -163,7 +220,10 @@ mod tests {
         g.set_canvas(egui::Rect::from_min_max(egui::pos2(0.0, 50.0), egui::pos2(400.0, 800.0)));
         let on_canvas = egui::pos2(200.0, 400.0);
         let on_bar = egui::pos2(200.0, 20.0);
-        let mut raw = egui::RawInput { events: vec![press(on_canvas, true), press(on_canvas, false), press(on_bar, true), press(on_bar, false)], ..Default::default() };
+        let mut raw = egui::RawInput {
+            events: vec![press(on_canvas, true), press(on_canvas, false), press(on_bar, true), press(on_bar, false)],
+            ..Default::default()
+        };
         g.rewrite(&mut raw, true, false);
         use egui::PointerButton::{Middle, Primary};
         assert_eq!(buttons(&raw), vec![Middle, Middle, Primary, Primary]);
@@ -173,7 +233,8 @@ mod tests {
     fn a_release_off_the_canvas_ends_the_pan_it_started() {
         let mut g = Gestures::default();
         g.set_canvas(egui::Rect::from_min_max(egui::pos2(0.0, 50.0), egui::pos2(400.0, 800.0)));
-        let mut raw = egui::RawInput { events: vec![press(egui::pos2(10.0, 60.0), true), press(egui::pos2(10.0, 10.0), false)], ..Default::default() };
+        let mut raw =
+            egui::RawInput { events: vec![press(egui::pos2(10.0, 60.0), true), press(egui::pos2(10.0, 10.0), false)], ..Default::default() };
         g.rewrite(&mut raw, true, false);
         assert_eq!(buttons(&raw), vec![egui::PointerButton::Middle; 2]);
     }
@@ -191,7 +252,14 @@ mod tests {
         let mut raw = egui::RawInput { events: vec![press(at, true), egui::Event::PointerMoved(far), press(far, false)], ..Default::default() };
         g.rewrite(&mut raw, true, false);
         assert!(g.take_taps().is_empty(), "a drag pans");
-        let events = vec![touch(egui::TouchPhase::Start), press(at, true), touch(egui::TouchPhase::Start), press(at, false), touch(egui::TouchPhase::End), touch(egui::TouchPhase::End)];
+        let events = vec![
+            touch(egui::TouchPhase::Start),
+            press(at, true),
+            touch(egui::TouchPhase::Start),
+            press(at, false),
+            touch(egui::TouchPhase::End),
+            touch(egui::TouchPhase::End),
+        ];
         let mut raw = egui::RawInput { events, ..Default::default() };
         g.rewrite(&mut raw, true, false);
         assert!(g.take_taps().is_empty(), "two fingers pinch");
